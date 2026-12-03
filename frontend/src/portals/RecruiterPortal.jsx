@@ -211,7 +211,7 @@ export function RecruiterPortal({ onRefresh, onToast }) {
   return (
     <div className="space-y-6">
       {/* Sub-navigation */}
-      <div className="flex flex-wrap gap-2 p-1.5 rounded-2xl bg-slate-900/90 border border-slate-800">
+      <div className="flex flex-wrap gap-2 p-1.5 rounded-2xl bg-white border border-[#DCE2EC]">
         {SUB_TABS.map((t) => {
           const Icon = t.icon;
           const active = tab === t.id;
@@ -221,11 +221,11 @@ export function RecruiterPortal({ onRefresh, onToast }) {
               onClick={() => setTab(t.id)}
               className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-semibold transition ${
                 active
-                  ? 'bg-sky-600 text-white shadow-md shadow-sky-900/40'
-                  : 'text-slate-400 hover:text-white hover:bg-slate-800/70'
+                  ? 'bg-[#1B3054] text-white shadow-sm'
+                  : 'text-[#4C5B77] hover:text-[#1B3054] hover:bg-[#E2E8F0]/70'
               }`}
             >
-              <Icon className="w-4 h-4" />
+              <Icon className={`w-4 h-4 ${active ? 'text-[#E7BD5A]' : ''}`} />
               {t.label}
             </button>
           );
@@ -235,14 +235,14 @@ export function RecruiterPortal({ onRefresh, onToast }) {
       {/* TAB 1: TALENT POOL & OCR */}
       {tab === 'candidates' && (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-          <div className="lg:col-span-5 p-5 rounded-2xl bg-slate-900/80 border border-slate-800 space-y-4">
+          <div className="lg:col-span-5 p-5 rounded-2xl bg-white border border-[#DCE2EC] space-y-4">
             <div className="relative">
-              <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-3" />
+              <Search className="w-4 h-4 text-[#4C5B77] absolute left-3.5 top-3" />
               <input
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 placeholder="Search name, FR-CND code, trade, city..."
-                className="w-full bg-slate-950 border border-slate-800 rounded-xl pl-10 pr-4 py-2.5 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-sky-500"
+                className="w-full bg-white border border-[#DCE2EC] rounded-xl pl-10 pr-4 py-2.5 text-xs text-[#1B3054] placeholder-slate-500 focus:outline-none focus:border-[#1B3054]"
               />
             </div>
 
@@ -253,27 +253,27 @@ export function RecruiterPortal({ onRefresh, onToast }) {
                   onClick={() => setSelectedCand(c)}
                   className={`w-full cursor-pointer text-left p-3.5 rounded-xl border transition ${
                     selectedCand?.id === c.id
-                      ? 'bg-sky-950/50 border-sky-500/60'
-                      : 'bg-slate-950/60 border-slate-800 hover:border-slate-700'
+                      ? 'bg-[#E7BD5A]/15 border-[#1B3054] ring-1 ring-[#E7BD5A]/50'
+                      : 'bg-[#F7F9FC] border-[#DCE2EC] hover:border-[#4C5B77]/50'
                   }`}
                 >
                   <div className="flex items-center justify-between gap-2">
-                    <span className="text-sm font-semibold text-white">{c.full_name}</span>
+                    <span className="text-sm font-semibold text-[#1B3054]">{c.full_name}</span>
                     <StatusBadge label={c.identity_verification_status} />
                   </div>
-                  <div className="mt-1 flex items-center justify-between text-xs text-slate-400">
+                  <div className="mt-1 flex items-center justify-between text-xs text-[#4C5B77]">
                     <span>{c.preferred_trade} • {c.experience_years} yrs</span>
                     <span className="font-mono text-[11px]">{c.candidate_code}</span>
                   </div>
-                  <div className="mt-2 flex items-center justify-between text-[11px] text-slate-500">
-                    <span>CNIC: <span className="font-mono text-slate-300">{c.cnic_masked}</span></span>
+                  <div className="mt-2 flex items-center justify-between text-[11px] text-[#4C5B77]">
+                    <span>CNIC: <span className="font-mono text-[#4C5B77]">{c.cnic_masked}</span></span>
                     <button
                       type="button"
                       onClick={(e) => {
                         e.stopPropagation();
                         setModalCandId(c.id);
                       }}
-                      className="inline-flex items-center gap-1 text-sky-400 hover:text-sky-300 font-semibold"
+                      className="inline-flex items-center gap-1 text-[#1B3054] hover:text-[#1B3054] font-semibold"
                     >
                       <Eye className="w-3.5 h-3.5" /> View Modal
                     </button>
@@ -283,26 +283,26 @@ export function RecruiterPortal({ onRefresh, onToast }) {
             </div>
           </div>
 
-          <div className="lg:col-span-7 p-6 rounded-2xl bg-slate-900/80 border border-slate-800 space-y-5">
+          <div className="lg:col-span-7 p-6 rounded-2xl bg-white border border-[#DCE2EC] space-y-5">
             {selectedCand ? (
               <>
-                <div className="flex flex-wrap items-start justify-between gap-4 pb-4 border-b border-slate-800">
+                <div className="flex flex-wrap items-start justify-between gap-4 pb-4 border-b border-[#DCE2EC]">
                   <div>
                     <div className="flex items-center gap-2.5">
-                      <h3 className="text-lg font-bold text-white">{selectedCand.full_name}</h3>
-                      <span className="font-mono text-xs px-2 py-0.5 rounded bg-slate-800 text-sky-300">
+                      <h3 className="text-lg font-bold text-[#1B3054]">{selectedCand.full_name}</h3>
+                      <span className="font-mono text-xs px-2 py-0.5 rounded bg-[#E2E8F0] text-[#1B3054]">
                         {selectedCand.candidate_code}
                       </span>
                     </div>
-                    <p className="text-xs text-slate-400 mt-1">
+                    <p className="text-xs text-[#4C5B77] mt-1">
                       {selectedCand.preferred_trade} • {selectedCand.experience_years} yrs • {selectedCand.city} • CNIC{' '}
-                      <span className="font-mono text-slate-200">{selectedCand.cnic_masked}</span>
+                      <span className="font-mono text-[#1B3054]">{selectedCand.cnic_masked}</span>
                     </p>
                   </div>
                   <div className="flex items-center gap-2">
                     <button
                       onClick={() => setModalCandId(selectedCand.id)}
-                      className="px-3 py-1.5 rounded-lg bg-sky-600/20 hover:bg-sky-600/30 text-sky-300 border border-sky-500/30 text-xs font-semibold flex items-center gap-1.5"
+                      className="px-3 py-1.5 rounded-lg bg-[#1B3054]/8 hover:bg-[#1B3054]/15 text-[#1B3054] border border-[#DCE2EC] text-xs font-semibold flex items-center gap-1.5 transition"
                     >
                       <Eye className="w-3.5 h-3.5" /> Full Profile Modal
                     </button>
@@ -311,31 +311,31 @@ export function RecruiterPortal({ onRefresh, onToast }) {
                 </div>
 
                 {/* NADRA Sandbox Adapter Controls */}
-                <div className="p-4 rounded-xl bg-slate-950/80 border border-slate-800 space-y-3">
+                <div className="p-4 rounded-xl bg-[#F7F9FC] border border-[#DCE2EC] space-y-3">
                   <div className="flex items-center justify-between flex-wrap gap-2">
                     <div>
-                      <h4 className="text-xs font-semibold text-white">NADRA Verisys / Nishan Sandbox Adapter</h4>
-                      <p className="text-[11px] text-slate-400">
+                      <h4 className="text-xs font-semibold text-[#1B3054]">NADRA Verisys / Nishan Sandbox Adapter</h4>
+                      <p className="text-[11px] text-[#4C5B77]">
                         Consent: {selectedCand.consent_version} • Ref:{' '}
-                        <span className="font-mono text-sky-300">{selectedCand.nadra_ref || 'Not checked yet'}</span>
+                        <span className="font-mono text-[#1B3054]">{selectedCand.nadra_ref || 'Not checked yet'}</span>
                       </p>
                     </div>
                     <div className="flex gap-1.5">
                       <button
                         onClick={() => handleNadra(selectedCand.id, 'success')}
-                        className="px-2.5 py-1.5 rounded-lg bg-emerald-600/20 hover:bg-emerald-600/30 text-emerald-300 border border-emerald-500/30 text-xs font-medium"
+                        className="px-2.5 py-1.5 rounded-lg bg-emerald-600/20 hover:bg-emerald-600/30 text-emerald-700 border border-emerald-500/30 text-xs font-medium"
                       >
                         Run Verisys (Match)
                       </button>
                       <button
                         onClick={() => handleNadra(selectedCand.id, 'mismatch')}
-                        className="px-2.5 py-1.5 rounded-lg bg-rose-600/20 hover:bg-rose-600/30 text-rose-300 border border-rose-500/30 text-xs font-medium"
+                        className="px-2.5 py-1.5 rounded-lg bg-rose-600/20 hover:bg-rose-600/30 text-rose-700 border border-rose-500/30 text-xs font-medium"
                       >
                         Sim Mismatch
                       </button>
                       <button
                         onClick={() => handleNadra(selectedCand.id, 'unavailable')}
-                        className="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 text-xs font-medium"
+                        className="px-2.5 py-1.5 rounded-lg bg-[#E2E8F0] hover:bg-[#CBD5E1] text-[#1B3054] border border-[#DCE2EC] text-xs font-medium"
                       >
                         Sim Timeout
                       </button>
@@ -345,53 +345,53 @@ export function RecruiterPortal({ onRefresh, onToast }) {
 
                 {/* Documents & OCR */}
                 <div className="space-y-3">
-                  <h4 className="text-xs font-semibold uppercase tracking-wider text-slate-400">
+                  <h4 className="text-xs font-semibold uppercase tracking-wider text-[#4C5B77]">
                     Document Intake, Local OCR &amp; Staff Review
                   </h4>
                   {(selectedCand.documents || []).map((doc) => (
-                    <div key={doc.id} className="p-4 rounded-xl bg-slate-950/70 border border-slate-800 space-y-2.5">
+                    <div key={doc.id} className="p-4 rounded-xl bg-[#F7F9FC] border border-[#DCE2EC] space-y-2.5">
                       <div className="flex items-center justify-between flex-wrap gap-2">
                         <div>
-                          <span className="text-sm font-semibold text-white">{doc.doc_type}</span>
-                          <span className="ml-2 text-xs text-slate-400 font-mono">{doc.file_name}</span>
+                          <span className="text-sm font-semibold text-[#1B3054]">{doc.doc_type}</span>
+                          <span className="ml-2 text-xs text-[#4C5B77] font-mono">{doc.file_name}</span>
                         </div>
                         <div className="flex items-center gap-2">
-                          <span className="text-[11px] font-mono text-sky-300">OCR {doc.ocr_confidence}%</span>
+                          <span className="text-[11px] font-mono text-[#1B3054]">OCR {doc.ocr_confidence}%</span>
                           <StatusBadge label={doc.verification_status} />
                         </div>
                       </div>
 
                       {doc.extracted_fields && (
-                        <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 text-[11px] bg-slate-900/80 p-2.5 rounded-lg border border-slate-800/80">
+                        <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 text-[11px] bg-white p-2.5 rounded-lg border border-[#DCE2EC]">
                           {Object.entries(doc.extracted_fields).map(([k, v]) => (
                             <div key={k}>
-                              <span className="text-slate-500 block">{k}</span>
-                              <span className="text-slate-200 font-mono">{String(v)}</span>
+                              <span className="text-[#4C5B77] block">{k}</span>
+                              <span className="text-[#1B3054] font-mono">{String(v)}</span>
                             </div>
                           ))}
                         </div>
                       )}
 
                       {doc.notes && (
-                        <p className="text-xs text-orange-300 flex items-center gap-1.5">
+                        <p className="text-xs text-amber-700 flex items-center gap-1.5">
                           <AlertTriangle className="w-3.5 h-3.5" /> {doc.notes}
                         </p>
                       )}
 
                       <div className="flex items-center justify-between pt-1">
-                        <span className="text-[11px] text-slate-500">
+                        <span className="text-[11px] text-[#4C5B77]">
                           Staff review does not forge official issuer verification.
                         </span>
                         <div className="flex gap-2">
                           <button
                             onClick={() => handleReviewDoc(doc.id, 'Staff reviewed')}
-                            className="px-2.5 py-1 rounded-lg bg-sky-600/20 hover:bg-sky-600/30 text-sky-300 border border-sky-500/30 text-xs font-medium"
+                            className="px-2.5 py-1 rounded-lg bg-[#1B3054]/8 hover:bg-[#1B3054]/15 text-[#1B3054] border border-[#DCE2EC] text-xs font-medium transition"
                           >
                             Mark Staff Reviewed
                           </button>
                           <button
                             onClick={() => handleReviewDoc(doc.id, 'Needs correction')}
-                            className="px-2.5 py-1 rounded-lg bg-orange-600/20 hover:bg-orange-600/30 text-orange-300 border border-orange-500/30 text-xs font-medium"
+                            className="px-2.5 py-1 rounded-lg bg-orange-600/20 hover:bg-orange-600/30 text-amber-700 border border-orange-500/30 text-xs font-medium"
                           >
                             Request Correction
                           </button>
@@ -402,7 +402,7 @@ export function RecruiterPortal({ onRefresh, onToast }) {
                 </div>
               </>
             ) : (
-              <p className="text-sm text-slate-400">Select a candidate to inspect OCR and verification records.</p>
+              <p className="text-sm text-[#4C5B77]">Select a candidate to inspect OCR and verification records.</p>
             )}
           </div>
         </div>
@@ -418,20 +418,20 @@ export function RecruiterPortal({ onRefresh, onToast }) {
                 onClick={() => handleSelectDemand(d)}
                 className={`w-full cursor-pointer text-left p-4 rounded-2xl border transition ${
                   selectedDemand?.id === d.id
-                    ? 'bg-sky-950/50 border-sky-500/60'
-                    : 'bg-slate-900/80 border-slate-800 hover:border-slate-700'
+                    ? 'bg-[#E7BD5A]/15 border-[#1B3054] ring-1 ring-[#E7BD5A]/50'
+                    : 'bg-white border-[#DCE2EC] hover:border-[#4C5B77]/50'
                 }`}
               >
                 <div className="flex items-center justify-between gap-2">
-                  <span className="font-mono text-xs text-sky-300">{d.beoe_permission_no}</span>
+                  <span className="font-mono text-xs text-[#1B3054]">{d.beoe_permission_no}</span>
                   <StatusBadge label={d.local_status} />
                 </div>
-                <h4 className="text-sm font-semibold text-white mt-1.5">{d.title}</h4>
-                <p className="text-xs text-slate-400 mt-1">
+                <h4 className="text-sm font-semibold text-[#1B3054] mt-1.5">{d.title}</h4>
+                <p className="text-xs text-[#4C5B77] mt-1">
                   {d.employer?.name} • {d.country}
                 </p>
                 <div className="mt-2.5 flex items-center justify-between text-xs">
-                  <span className="text-emerald-300 font-medium">
+                  <span className="text-emerald-700 font-medium">
                     {d.remaining_vacancies} / {d.quantity} vacancies open
                   </span>
                   {d.local_status === 'Pending Verification' || d.local_status === 'Draft' ? (
@@ -446,7 +446,7 @@ export function RecruiterPortal({ onRefresh, onToast }) {
                       <CheckCircle2 className="w-3 h-3" /> Approve &amp; Activate
                     </button>
                   ) : (
-                    <span className="font-mono text-slate-300">
+                    <span className="font-mono text-[#4C5B77]">
                       {d.salary} {d.currency}
                     </span>
                   )}
@@ -455,10 +455,10 @@ export function RecruiterPortal({ onRefresh, onToast }) {
             ))}
           </div>
 
-          <div className="lg:col-span-7 p-6 rounded-2xl bg-slate-900/80 border border-slate-800 space-y-4">
+          <div className="lg:col-span-7 p-6 rounded-2xl bg-white border border-[#DCE2EC] space-y-4">
             {matchResult?.blocked ? (
               <div className="p-5 rounded-xl bg-rose-500/10 border border-rose-500/30 text-rose-200 flex items-start gap-3">
-                <ShieldAlert className="w-5 h-5 text-rose-400 shrink-0 mt-0.5" />
+                <ShieldAlert className="w-5 h-5 text-rose-700 shrink-0 mt-0.5" />
                 <div>
                   <h4 className="text-sm font-semibold">Demand Blocked by Acceptance Gate (AT-04)</h4>
                   <p className="text-xs mt-1">{matchResult.reason}</p>
@@ -466,13 +466,13 @@ export function RecruiterPortal({ onRefresh, onToast }) {
               </div>
             ) : (
               <>
-                <div className="flex items-center justify-between flex-wrap gap-2 pb-3 border-b border-slate-800">
+                <div className="flex items-center justify-between flex-wrap gap-2 pb-3 border-b border-[#DCE2EC]">
                   <div>
-                    <h3 className="text-sm font-semibold text-white flex items-center gap-2">
-                      <Sparkles className="w-4 h-4 text-sky-400" />
+                    <h3 className="text-sm font-semibold text-[#1B3054] flex items-center gap-2">
+                      <Sparkles className="w-4 h-4 text-[#1B3054]" />
                       Explainable Talent Matching — {selectedDemand?.standardized_trade}
                     </h3>
-                    <p className="text-[11px] text-emerald-300/90 mt-0.5">
+                    <p className="text-[11px] text-emerald-700/90 mt-0.5">
                       Fairness Guard: Photo, religion, ethnicity &amp; sex excluded from scoring. Human recruiter approves all shortlists.
                     </p>
                   </div>
@@ -480,20 +480,20 @@ export function RecruiterPortal({ onRefresh, onToast }) {
 
                 <div className="space-y-3">
                   {(matchResult?.matches || []).map((m) => (
-                    <div key={m.candidate.id} className="p-4 rounded-xl bg-slate-950/70 border border-slate-800 space-y-2.5">
+                    <div key={m.candidate.id} className="p-4 rounded-xl bg-[#F7F9FC] border border-[#DCE2EC] space-y-2.5">
                       <div className="flex items-center justify-between gap-2">
                         <button
                           type="button"
                           onClick={() => setModalCandId(m.candidate.id)}
                           className="text-left group"
                         >
-                          <span className="text-sm font-semibold text-white group-hover:text-sky-300 underline decoration-slate-700">
+                          <span className="text-sm font-semibold text-[#1B3054] group-hover:text-[#1B3054] underline decoration-slate-700">
                             {m.candidate.full_name}
                           </span>
-                          <span className="ml-2 text-xs font-mono text-slate-400">{m.candidate.candidate_code}</span>
+                          <span className="ml-2 text-xs font-mono text-[#4C5B77]">{m.candidate.candidate_code}</span>
                         </button>
                         <div className="flex items-center gap-2">
-                          <span className="px-2.5 py-0.5 rounded-full bg-sky-500/20 text-sky-300 font-mono text-xs font-bold">
+                          <span className="px-2.5 py-0.5 rounded-full bg-[#1B3054] text-[#E7BD5A] text-xs font-bold">
                             {m.match_score}% Match
                           </span>
                           <StatusBadge label={m.application_status} />
@@ -502,37 +502,37 @@ export function RecruiterPortal({ onRefresh, onToast }) {
 
                       <div className="flex flex-wrap gap-1.5 text-[11px]">
                         {m.matched_skills.map((s) => (
-                          <span key={s} className="px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-300 border border-emerald-500/25">
+                          <span key={s} className="px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-700 border border-emerald-500/25">
                             ✓ {s}
                           </span>
                         ))}
                         {m.missing_evidence.map((s) => (
-                          <span key={s} className="px-2 py-0.5 rounded bg-amber-500/15 text-amber-300 border border-amber-500/25">
+                          <span key={s} className="px-2 py-0.5 rounded bg-amber-500/15 text-[#9A6E12] border border-amber-500/25">
                             ! Missing: {s}
                           </span>
                         ))}
                       </div>
 
                       <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
-                        <span className="text-[11px] text-slate-400">
+                        <span className="text-[11px] text-[#4C5B77]">
                           {m.recruiter_decision_reason || 'Awaiting recruiter decision'}
                         </span>
                         <div className="flex gap-1.5">
                           <button
                             onClick={() => setModalCandId(m.candidate.id)}
-                            className="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-sky-300 text-xs font-medium flex items-center gap-1"
+                            className="px-2.5 py-1 rounded-lg bg-[#E2E8F0] hover:bg-slate-700 text-[#1B3054] text-xs font-medium flex items-center gap-1"
                           >
                             <Eye className="w-3 h-3" /> Details
                           </button>
                           <button
                             onClick={() => handleMatchDecision(m, 'Shortlisted')}
-                            className="px-2.5 py-1 rounded-lg bg-sky-600 hover:bg-sky-500 text-white text-xs font-medium"
+                            className="px-2.5 py-1 rounded-lg bg-[#1B3054] hover:bg-[#13233E] text-white text-xs font-medium"
                           >
                             Approve Shortlist
                           </button>
                           <button
                             onClick={() => handleMatchDecision(m, 'On Hold')}
-                            className="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-medium"
+                            className="px-2.5 py-1 rounded-lg bg-[#E2E8F0] hover:bg-slate-700 text-[#4C5B77] text-xs font-medium"
                           >
                             Hold
                           </button>
@@ -551,17 +551,17 @@ export function RecruiterPortal({ onRefresh, onToast }) {
       {tab === 'delegations' && (
         <div className="space-y-6">
           {delegations.map((del) => (
-            <div key={del.id} className="p-6 rounded-2xl bg-slate-900/80 border border-slate-800 space-y-5">
-              <div className="flex flex-wrap items-start justify-between gap-4 pb-4 border-b border-slate-800">
+            <div key={del.id} className="p-6 rounded-2xl bg-white border border-[#DCE2EC] space-y-5">
+              <div className="flex flex-wrap items-start justify-between gap-4 pb-4 border-b border-[#DCE2EC]">
                 <div>
                   <div className="flex items-center gap-2">
-                    <h3 className="text-base font-bold text-white">{del.title}</h3>
+                    <h3 className="text-base font-bold text-[#1B3054]">{del.title}</h3>
                     <StatusBadge label={del.status} />
                   </div>
-                  <p className="text-xs text-slate-400 mt-1">
+                  <p className="text-xs text-[#4C5B77] mt-1">
                     {del.venue} • {del.event_date?.slice(0, 16).replace('T', ' ')} ({del.timezone})
                   </p>
-                  <p className="text-xs text-sky-300 mt-1">
+                  <p className="text-xs text-[#1B3054] mt-1">
                     Vacancies: {del.target_vacancies} • Invite Target: {del.invitation_target} • Office Capacity: {del.invitations?.length || 0}/{del.interview_capacity}
                   </p>
                 </div>
@@ -570,7 +570,7 @@ export function RecruiterPortal({ onRefresh, onToast }) {
                   <select
                     value={inviteCandId}
                     onChange={(e) => setInviteCandId(e.target.value)}
-                    className="bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white"
+                    className="bg-white border border-[#DCE2EC] rounded-xl px-3 py-2 text-xs text-[#1B3054]"
                   >
                     {candidates.map((c) => (
                       <option key={c.id} value={c.id}>
@@ -581,11 +581,11 @@ export function RecruiterPortal({ onRefresh, onToast }) {
                   <input
                     value={inviteSlot}
                     onChange={(e) => setInviteSlot(e.target.value)}
-                    className="w-24 bg-slate-950 border border-slate-700 rounded-xl px-2.5 py-2 text-xs text-white"
+                    className="w-24 bg-white border border-[#DCE2EC] rounded-xl px-2.5 py-2 text-xs text-[#1B3054]"
                   />
                   <button
                     onClick={() => handleIssueInvite(del.id)}
-                    className="px-3.5 py-2 rounded-xl bg-sky-600 hover:bg-sky-500 text-white text-xs font-semibold flex items-center gap-2"
+                    className="px-3.5 py-2 rounded-xl bg-[#1B3054] hover:bg-[#13233E] text-white text-xs font-semibold flex items-center gap-2"
                   >
                     <MessageSquare className="w-4 h-4" />
                     Issue QR Invite
@@ -595,24 +595,24 @@ export function RecruiterPortal({ onRefresh, onToast }) {
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 {(del.invitations || []).map((inv) => (
-                  <div key={inv.id} className="p-4 rounded-xl bg-slate-950/80 border border-slate-800 flex gap-4 items-center">
+                  <div key={inv.id} className="p-4 rounded-xl bg-[#F7F9FC] border border-[#DCE2EC] flex gap-4 items-center">
                     <QrPassSvg token={inv.qr_token} size={88} />
                     <div className="flex-1 space-y-1.5">
                       <div className="flex items-center justify-between gap-2">
                         <button
                           type="button"
                           onClick={() => setModalCandId(inv.candidate?.id)}
-                          className="text-sm font-semibold text-white hover:text-sky-300 underline decoration-slate-700 text-left"
+                          className="text-sm font-semibold text-[#1B3054] hover:text-[#1B3054] underline decoration-slate-700 text-left"
                         >
                           {inv.candidate?.full_name}
                         </button>
                         <StatusBadge label={inv.attendance_status} />
                       </div>
-                      <p className="text-xs text-slate-400">
-                        Slot: <span className="text-white font-medium">{inv.slot_time}</span> • RSVP:{' '}
-                        <span className="text-sky-300">{inv.rsvp_status}</span>
+                      <p className="text-xs text-[#4C5B77]">
+                        Slot: <span className="text-[#1B3054] font-medium">{inv.slot_time}</span> • RSVP:{' '}
+                        <span className="text-[#1B3054]">{inv.rsvp_status}</span>
                       </p>
-                      <p className="text-[11px] text-slate-500">
+                      <p className="text-[11px] text-[#4C5B77]">
                         Score: {inv.trade_test_score ?? 'Pending'} • Outcome: {inv.assessment_outcome}
                       </p>
                       <div className="pt-1 flex gap-2">
@@ -638,64 +638,64 @@ export function RecruiterPortal({ onRefresh, onToast }) {
       {tab === 'processing' && (
         <div className="space-y-4">
           {processing.map((p) => (
-            <div key={p.id} className="p-5 rounded-2xl bg-slate-900/80 border border-slate-800 space-y-4">
+            <div key={p.id} className="p-5 rounded-2xl bg-white border border-[#DCE2EC] space-y-4">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div>
                   <button
                     type="button"
                     onClick={() => setModalCandId(p.candidate?.id)}
-                    className="text-sm font-bold text-white hover:text-sky-300 underline decoration-slate-700"
+                    className="text-sm font-bold text-[#1B3054] hover:text-[#1B3054] underline decoration-slate-700"
                   >
-                    {p.candidate?.full_name} <span className="font-mono text-xs text-slate-400">({p.candidate?.candidate_code})</span>
+                    {p.candidate?.full_name} <span className="font-mono text-xs text-[#4C5B77]">({p.candidate?.candidate_code})</span>
                   </button>
-                  <p className="text-xs text-slate-400">
-                    {p.demand?.title} • {p.demand?.employer?.name} • Offer: <span className="text-emerald-300">{p.offer_salary}</span>
+                  <p className="text-xs text-[#4C5B77]">
+                    {p.demand?.title} • {p.demand?.employer?.name} • Offer: <span className="text-emerald-700">{p.offer_salary}</span>
                   </p>
                 </div>
                 <StatusBadge label={p.application?.status || 'Processing'} />
               </div>
 
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
-                <div className="p-3 rounded-xl bg-slate-950/70 border border-slate-800">
-                  <span className="text-slate-400 block">1. Offer</span>
-                  <span className="font-semibold text-white">{p.offer_status}</span>
+                <div className="p-3 rounded-xl bg-[#F7F9FC] border border-[#DCE2EC]">
+                  <span className="text-[#4C5B77] block">1. Offer</span>
+                  <span className="font-semibold text-[#1B3054]">{p.offer_status}</span>
                 </div>
-                <div className="p-3 rounded-xl bg-slate-950/70 border border-slate-800">
-                  <span className="text-slate-400 block">2. Medical ({p.medical_clinic})</span>
+                <div className="p-3 rounded-xl bg-[#F7F9FC] border border-[#DCE2EC]">
+                  <span className="text-[#4C5B77] block">2. Medical ({p.medical_clinic})</span>
                   <div className="mt-1 flex items-center justify-between">
                     <StatusBadge label={p.medical_status} />
                     {p.medical_status !== 'Fit' && (
                       <button
                         onClick={() => handleProcessingAdvance(p, { medical_status: 'Fit' })}
-                        className="text-[11px] text-sky-400 hover:underline"
+                        className="text-[11px] text-[#1B3054] hover:underline"
                       >
                         Mark Fit
                       </button>
                     )}
                   </div>
                 </div>
-                <div className="p-3 rounded-xl bg-slate-950/70 border border-slate-800">
-                  <span className="text-slate-400 block">3. Visa ({p.visa_ref || 'Pending'})</span>
+                <div className="p-3 rounded-xl bg-[#F7F9FC] border border-[#DCE2EC]">
+                  <span className="text-[#4C5B77] block">3. Visa ({p.visa_ref || 'Pending'})</span>
                   <div className="mt-1 flex items-center justify-between">
                     <StatusBadge label={p.visa_status} />
                     {p.visa_status !== 'Issued' && (
                       <button
                         onClick={() => handleProcessingAdvance(p, { visa_status: 'Issued', visa_ref: 'UAE-V-88412' })}
-                        className="text-[11px] text-sky-400 hover:underline"
+                        className="text-[11px] text-[#1B3054] hover:underline"
                       >
                         Record Visa
                       </button>
                     )}
                   </div>
                 </div>
-                <div className="p-3 rounded-xl bg-slate-950/70 border border-slate-800">
-                  <span className="text-slate-400 block">4. Protector ({p.protector_ref || 'Pending'})</span>
+                <div className="p-3 rounded-xl bg-[#F7F9FC] border border-[#DCE2EC]">
+                  <span className="text-[#4C5B77] block">4. Protector ({p.protector_ref || 'Pending'})</span>
                   <div className="mt-1 flex items-center justify-between">
                     <StatusBadge label={p.protector_status} />
                     {p.protector_status !== 'Cleared' && (
                       <button
                         onClick={() => handleProcessingAdvance(p, { protector_status: 'Cleared', ticket_ref: 'PIA-741-RWP' })}
-                        className="text-[11px] text-sky-400 hover:underline"
+                        className="text-[11px] text-[#1B3054] hover:underline"
                       >
                         Clear &amp; Ticket
                       </button>
@@ -703,7 +703,7 @@ export function RecruiterPortal({ onRefresh, onToast }) {
                   </div>
                 </div>
               </div>
-              {p.follow_up_notes && <p className="text-xs text-slate-400">Note: {p.follow_up_notes}</p>}
+              {p.follow_up_notes && <p className="text-xs text-[#4C5B77]">Note: {p.follow_up_notes}</p>}
             </div>
           ))}
         </div>
@@ -712,25 +712,25 @@ export function RecruiterPortal({ onRefresh, onToast }) {
       {/* TAB 5: FINANCE & OUTBOX */}
       {tab === 'finance' && (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-          <div className="lg:col-span-7 p-6 rounded-2xl bg-slate-900/80 border border-slate-800 space-y-4">
+          <div className="lg:col-span-7 p-6 rounded-2xl bg-white border border-[#DCE2EC] space-y-4">
             <div className="flex items-center justify-between">
-              <h3 className="text-sm font-semibold text-white">Append-Only Finance &amp; API Ledger</h3>
+              <h3 className="text-sm font-semibold text-[#1B3054]">Append-Only Finance &amp; API Ledger</h3>
               <button
                 onClick={() => setShowTxnForm((s) => !s)}
-                className="px-3 py-1.5 rounded-lg bg-sky-600 hover:bg-sky-500 text-white text-xs font-semibold flex items-center gap-1"
+                className="px-3 py-1.5 rounded-lg bg-[#1B3054] hover:bg-[#13233E] text-white text-xs font-semibold flex items-center gap-1"
               >
                 <PlusCircle className="w-3.5 h-3.5" /> Record Receipt
               </button>
             </div>
 
             {showTxnForm && (
-              <form onSubmit={handleCreateTxn} className="p-4 rounded-xl bg-slate-950 border border-sky-500/40 grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <form onSubmit={handleCreateTxn} className="p-4 rounded-xl bg-white border border-[#1B3054]/30 grid grid-cols-1 sm:grid-cols-3 gap-3">
                 <input
                   required
                   value={txnForm.category}
                   onChange={(e) => setTxnForm({ ...txnForm, category: e.target.value })}
                   placeholder="Category"
-                  className="bg-slate-900 border border-slate-800 rounded-lg px-3 py-2 text-xs text-white"
+                  className="bg-white border border-[#DCE2EC] rounded-lg px-3 py-2 text-xs text-[#1B3054]"
                 />
                 <input
                   type="number"
@@ -738,7 +738,7 @@ export function RecruiterPortal({ onRefresh, onToast }) {
                   required
                   value={txnForm.amount_pkr}
                   onChange={(e) => setTxnForm({ ...txnForm, amount_pkr: e.target.value })}
-                  className="bg-slate-900 border border-slate-800 rounded-lg px-3 py-2 text-xs text-white"
+                  className="bg-white border border-[#DCE2EC] rounded-lg px-3 py-2 text-xs text-[#1B3054]"
                 />
                 <button type="submit" className="px-3 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold">
                   Save Entry
@@ -748,23 +748,23 @@ export function RecruiterPortal({ onRefresh, onToast }) {
 
             <div className="space-y-2.5">
               {finance.transactions.map((t) => (
-                <div key={t.id} className="p-3.5 rounded-xl bg-slate-950/70 border border-slate-800 flex items-center justify-between gap-3">
+                <div key={t.id} className="p-3.5 rounded-xl bg-[#F7F9FC] border border-[#DCE2EC] flex items-center justify-between gap-3">
                   <div>
                     <div className="flex items-center gap-2">
-                      <span className="text-xs font-mono text-sky-300">{t.reference_no}</span>
+                      <span className="text-xs font-mono text-[#1B3054]">{t.reference_no}</span>
                       <StatusBadge label={t.status} />
                     </div>
-                    <p className="text-xs font-medium text-white mt-1">{t.category}</p>
-                    <p className="text-[11px] text-slate-400">{t.description}</p>
+                    <p className="text-xs font-medium text-[#1B3054] mt-1">{t.category}</p>
+                    <p className="text-[11px] text-[#4C5B77]">{t.description}</p>
                   </div>
                   <div className="text-right shrink-0">
-                    <div className={`text-sm font-mono font-bold ${Number(t.amount_pkr) < 0 ? 'text-rose-400' : 'text-emerald-300'}`}>
+                    <div className={`text-sm font-mono font-bold ${Number(t.amount_pkr) < 0 ? 'text-rose-700' : 'text-emerald-700'}`}>
                       PKR {Number(t.amount_pkr).toLocaleString()}
                     </div>
                     {t.status === 'Paid' && t.type !== 'Reversal' && (
                       <button
                         onClick={() => handleReverseTxn(t.id)}
-                        className="mt-1 inline-flex items-center gap-1 text-[11px] text-amber-300 hover:underline"
+                        className="mt-1 inline-flex items-center gap-1 text-[11px] text-[#9A6E12] hover:underline"
                       >
                         <RotateCcw className="w-3 h-3" /> Reverse
                       </button>
@@ -775,17 +775,17 @@ export function RecruiterPortal({ onRefresh, onToast }) {
             </div>
           </div>
 
-          <div className="lg:col-span-5 p-6 rounded-2xl bg-slate-900/80 border border-slate-800 space-y-4">
-            <h3 className="text-sm font-semibold text-white">WhatsApp &amp; Amazon SES Outbox</h3>
+          <div className="lg:col-span-5 p-6 rounded-2xl bg-white border border-[#DCE2EC] space-y-4">
+            <h3 className="text-sm font-semibold text-[#1B3054]">WhatsApp &amp; Amazon SES Outbox</h3>
             <div className="space-y-2.5">
               {outbox.map((m) => (
-                <div key={m.id} className="p-3.5 rounded-xl bg-slate-950/70 border border-slate-800 space-y-1">
+                <div key={m.id} className="p-3.5 rounded-xl bg-[#F7F9FC] border border-[#DCE2EC] space-y-1">
                   <div className="flex items-center justify-between">
-                    <span className="text-xs font-semibold text-white">{m.channel} ({m.category})</span>
+                    <span className="text-xs font-semibold text-[#1B3054]">{m.channel} ({m.category})</span>
                     <StatusBadge label={m.status} />
                   </div>
-                  <p className="text-xs text-slate-300">{m.payload_summary}</p>
-                  <div className="flex items-center justify-between text-[11px] text-slate-500 font-mono">
+                  <p className="text-xs text-[#4C5B77]">{m.payload_summary}</p>
+                  <div className="flex items-center justify-between text-[11px] text-[#4C5B77] font-mono">
                     <span>To: {m.recipient_masked}</span>
                     <span>PKR {Number(m.cost_pkr).toFixed(2)}</span>
                   </div>

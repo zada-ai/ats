@@ -1,14 +1,101 @@
 @import "tailwindcss";
 
+@theme {
+  --color-brand-navy: #1B3054;
+  --color-brand-gold: #E7BD5A;
+  --color-brand-white: #FFFFFF;
+  --color-brand-slate: #4C5B77;
+  --font-sans: 'Outfit', system-ui, -apple-system, sans-serif;
+}
+
+:root {
+  --brand-navy: #1B3054;
+  --brand-navy-dark: #13233E;
+  --brand-gold: #E7BD5A;
+  --brand-gold-dark: #D5A83F;
+  --brand-white: #FFFFFF;
+  --brand-slate: #4C5B77;
+  --brand-surface: #F7F9FC;
+  --brand-border: #DCE2EC;
+}
+
 @layer base {
   html {
     scroll-behavior: smooth;
+    font-family: 'Outfit', system-ui, -apple-system, sans-serif;
+  }
+  body, button, input, select, textarea, table, code, pre, .font-mono {
+    font-family: 'Outfit', system-ui, -apple-system, sans-serif;
   }
   body {
-    font-family: 'Inter', system-ui, -apple-system, sans-serif;
+    background-color: var(--brand-white);
+    color: var(--brand-navy);
   }
-  code, pre, .font-mono {
-    font-family: 'JetBrains Mono', ui-monospace, monospace;
+}
+
+@layer components {
+  .brand-card {
+    background-color: var(--brand-white);
+    border: 1px solid var(--brand-border);
+    border-radius: 1rem;
+    box-shadow: 0 1px 3px rgba(27, 48, 84, 0.05), 0 4px 12px rgba(27, 48, 84, 0.03);
+  }
+
+  .btn-primary {
+    background-color: var(--brand-navy);
+    color: var(--brand-white);
+    font-weight: 600;
+    border-radius: 0.75rem;
+    transition: background-color 150ms ease, box-shadow 150ms ease;
+  }
+  .btn-primary:hover {
+    background-color: var(--brand-navy-dark);
+  }
+  .btn-primary:focus-visible {
+    outline: 2px solid var(--brand-gold);
+    outline-offset: 2px;
+  }
+
+  .btn-secondary {
+    background-color: var(--brand-white);
+    color: var(--brand-navy);
+    border: 1px solid var(--brand-border);
+    font-weight: 600;
+    border-radius: 0.75rem;
+    transition: background-color 150ms ease, border-color 150ms ease;
+  }
+  .btn-secondary:hover {
+    background-color: var(--brand-surface);
+    border-color: var(--brand-slate);
+  }
+
+  .btn-gold {
+    background-color: var(--brand-gold);
+    color: var(--brand-navy);
+    font-weight: 700;
+    border-radius: 0.75rem;
+    transition: background-color 150ms ease;
+  }
+  .btn-gold:hover {
+    background-color: var(--brand-gold-dark);
+  }
+
+  .brand-input,
+  .brand-select {
+    background-color: var(--brand-white);
+    border: 1px solid var(--brand-border);
+    color: var(--brand-navy);
+    border-radius: 0.75rem;
+    transition: border-color 150ms ease, box-shadow 150ms ease;
+  }
+  .brand-input::placeholder {
+    color: #8895AD;
+  }
+  .brand-input:focus,
+  .brand-select:focus {
+    outline: none;
+    border-color: var(--brand-navy);
+    box-shadow: 0 0 0 3px rgba(27, 48, 84, 0.12);
   }
 }
 
@@ -20,15 +107,6 @@
   to {
     opacity: 1;
     transform: translateY(0);
-  }
-}
-
-@keyframes floatSlow {
-  0%, 100% {
-    transform: translateY(0px);
-  }
-  50% {
-    transform: translateY(-6px);
   }
 }
 
@@ -44,21 +122,17 @@
   animation: fadeUp 0.65s cubic-bezier(0.16, 1, 0.3, 1) 0.2s both;
 }
 
-.animate-float-slow {
-  animation: floatSlow 5s ease-in-out infinite;
-}
-
 ::-webkit-scrollbar {
   width: 6px;
   height: 6px;
 }
 ::-webkit-scrollbar-track {
-  background: rgba(15, 23, 42, 0.4);
+  background: #F1F5F9;
 }
 ::-webkit-scrollbar-thumb {
-  background: rgba(56, 189, 248, 0.25);
+  background: rgba(76, 91, 119, 0.35);
   border-radius: 9999px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: rgba(56, 189, 248, 0.45);
+  background: rgba(27, 48, 84, 0.6);
 }

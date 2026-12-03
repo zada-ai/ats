@@ -3,6 +3,10 @@
 namespace App\Http\Controllers\Api\V1;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Api\V1\DecideApplicationRequest;
+use App\Http\Requests\Api\V1\ShortlistCandidateRequest;
+use App\Http\Requests\Api\V1\StoreDemandRequest;
+use App\Http\Requests\Api\V1\UpdateDemandRequest;
 use App\Models\Application;
 use App\Models\Candidate;
 use App\Models\Demand;
@@ -11,59 +15,121 @@ use Illuminate\Http\Request;
 
 class DemandController extends Controller
 {
-    public function index()
+    public function index(Request $request)
     {
+        $user = $request->user('sanctum');
+
+        // Public landing page: return only Active demands
+        if (! $user) {
+            return response()->json(
+                Demand::with('employer:id,name,country,city')
+                    ->where('local_status', 'Active')
+                    ->latest()
+                    ->get()
+            );
+        }
+
+        if ($user->hasRole('Employer')) {
+            if (! $user->employer_id || ! $user->employer_verified_at) {
+                return response()->json([]);
+            }
+
+            return response()->json(
+                Demand::with('employer')
+                    ->withCount('applications')
+                    ->where('employer_id', $user->employer_id)
+                    ->latest()
+                    ->get()
+            );
+        }
+
+        if ($user->hasRole('Candidate')) {
+            return response()->json(
+                Demand::with('employer:id,name,country,city')
+                    ->where('local_status', 'Active')
+                    ->latest()
+                    ->get()
+            );
+        }
+
         return response()->json(
             Demand::with('employer')->withCount('applications')->latest()->get()
         );
     }
 
-    public function store(Request $request)
+    public function store(StoreDemandRequest $request)
     {
-        $validated = $request->validate([
-            'beoe_permission_no' => 'nullable|string|max:60|unique:demands,beoe_permission_no',
-            'employer_id' => 'required|exists:employers,id',
-            'title' => 'required|string|max:140',
-            'standardized_trade' => 'required|string|max:80',
-            'country' => 'required|string|max:60',
-            'city' => 'nullable|string|max:60',
-            'quantity' => 'required|integer|min:1|max:1000',
-            'salary' => 'required|string|max:60',
-            'currency' => 'required|string|max:10',
-            'required_skills' => 'required|array|min:1',
-            'min_experience_years' => 'required|integer|min:0|max:20',
-        ]);
+        $this->authorize('create', Demand::class);
+        $user = $request->user();
+        $validated = $request->validated();
 
-        $permNo = $validated['beoe_permission_no'] ?? ('REQ-EMP-'.rand(1000, 9999));
+        if ($user->hasRole('Employer')) {
+            if (! $user->employer_id || ! $user->employer_verified_at) {
+                return response()->json(['message' => 'Verified employer assignment required.'], 403);
+            }
+            $employerId = $user->employer_id;
+        } else {
+            if (empty($validated['employer_id'])) {
+                return response()->json(['message' => 'The employer_id field is required.'], 422);
+            }
+            $employerId = $validated['employer_id'];
+        }
+
+        $permNo = $validated['beoe_permission_no'] ?? ('REQ-EMP-'.random_int(1000, 9999));
 
         $demand = Demand::create([
             ...$validated,
+            'employer_id' => $employerId,
             'beoe_permission_no' => $permNo,
             'oep_licence' => '5355/RWP',
             'remaining_vacancies' => $validated['quantity'],
             'source_status' => 'Pending Verification',
             'local_status' => 'Pending Verification',
-            'import_method' => 'Employer Portal Submission',
+            'import_method' => $user->hasRole('Employer') ? 'Employer Portal Submission' : 'Staff Demand Import',
             'valid_until' => now()->addMonths(6),
             'last_synced_at' => now(),
         ]);
 
-        AuditLogger::log('Employer Portal', 'Employer', 'SUBMIT_MANPOWER_REQUEST', 'Demand', $demand->beoe_permission_no, null, 'Pending Verification', $demand->title);
+        AuditLogger::log(
+            $user->name,
+            $user->primaryRoleName(),
+            'SUBMIT_MANPOWER_REQUEST',
+            'Demand',
+            $demand->beoe_permission_no,
+            null,
+            'Pending Verification',
+            $demand->title
+        );
 
         return response()->json($demand->load('employer'), 201);
     }
 
-    public function update(Request $request, Demand $demand)
+    public function update(UpdateDemandRequest $request, Demand $demand)
     {
+        $this->authorize('update', $demand);
+        $user = $request->user();
         $old = $demand->local_status;
-        $demand->update($request->only(['local_status', 'source_status', 'remaining_vacancies']));
-        AuditLogger::log('Super Admin', 'Super Admin', 'UPDATE_DEMAND_STATUS', 'Demand', $demand->beoe_permission_no, $old, $demand->local_status, 'Demand status updated');
+
+        $demand->update($request->validated());
+
+        AuditLogger::log(
+            $user->name,
+            $user->primaryRoleName(),
+            'UPDATE_DEMAND_STATUS',
+            'Demand',
+            $demand->beoe_permission_no,
+            $old,
+            $demand->local_status,
+            'Demand status updated'
+        );
 
         return response()->json($demand->load('employer'));
     }
 
     public function matches(Demand $demand)
     {
+        $this->authorize('match', $demand);
+
         if (in_array($demand->local_status, ['Expired', 'Cancelled'])) {
             return response()->json([
                 'demand' => $demand->load('employer'),
@@ -113,16 +179,14 @@ class DemandController extends Controller
         ]);
     }
 
-    public function decideApplication(Request $request, Application $application)
+    public function decideApplication(DecideApplicationRequest $request, Application $application)
     {
-        $validated = $request->validate([
-            'status' => 'required|in:Shortlisted,On Hold,Not Selected,Reserve,Interview Scheduled',
-            'reason' => 'required|string|max:300',
-            'actor' => 'nullable|string|max:80',
-        ]);
+        $this->authorize('decide', $application);
+        $user = $request->user();
+        $validated = $request->validated();
 
         $old = $application->status;
-        $actor = $validated['actor'] ?? 'Tariq Mehmood (Recruiter)';
+        $actor = $user->name;
 
         $application->update([
             'status' => $validated['status'],
@@ -131,19 +195,16 @@ class DemandController extends Controller
             'decided_at' => now(),
         ]);
 
-        AuditLogger::log($actor, 'Recruiter', 'RECRUITER_DECISION', 'Application', 'APP-'.$application->id, $old, $validated['status'], $validated['reason']);
+        AuditLogger::log($actor, $user->primaryRoleName(), 'RECRUITER_DECISION', 'Application', 'APP-'.$application->id, $old, $validated['status'], $validated['reason']);
 
         return response()->json($application->load(['candidate', 'demand']));
     }
 
-    public function shortlistCandidate(Request $request, Demand $demand)
+    public function shortlistCandidate(ShortlistCandidateRequest $request, Demand $demand)
     {
-        $validated = $request->validate([
-            'candidate_id' => 'required|exists:candidates,id',
-            'status' => 'required|in:Shortlisted,On Hold,Not Selected,Reserve,Interview Scheduled',
-            'reason' => 'required|string|max:300',
-            'match_score' => 'nullable|integer|min:0|max:100',
-        ]);
+        $this->authorize('shortlist', $demand);
+        $user = $request->user();
+        $validated = $request->validated();
 
         $app = Application::firstOrCreate(
             ['candidate_id' => $validated['candidate_id'], 'demand_id' => $demand->id],
@@ -151,7 +212,7 @@ class DemandController extends Controller
         );
 
         $old = $app->status;
-        $actor = 'Tariq Mehmood (Recruiter)';
+        $actor = $user->name;
         $app->update([
             'status' => $validated['status'],
             'recruiter_decision_reason' => $validated['reason'],
@@ -159,7 +220,7 @@ class DemandController extends Controller
             'decided_at' => now(),
         ]);
 
-        AuditLogger::log($actor, 'Recruiter', 'RECRUITER_DECISION', 'Application', 'APP-'.$app->id, $old, $validated['status'], $validated['reason']);
+        AuditLogger::log($actor, $user->primaryRoleName(), 'RECRUITER_DECISION', 'Application', 'APP-'.$app->id, $old, $validated['status'], $validated['reason']);
 
         return response()->json($app->load(['candidate', 'demand']));
     }
