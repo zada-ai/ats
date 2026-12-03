@@ -3,33 +3,44 @@
 namespace App\Http\Controllers\Api\V1;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Api\V1\NadraCheckRequest;
+use App\Http\Requests\Api\V1\ReviewDocumentRequest;
+use App\Http\Requests\Api\V1\StoreCandidateRequest;
+use App\Http\Requests\Api\V1\UploadCandidateDocumentRequest;
 use App\Models\Candidate;
 use App\Models\CandidateDocument;
 use App\Models\OutboxMessage;
-use App\Models\User;
 use App\Services\AuditLogger;
+use App\Support\CnicHasher;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 
 class CandidateController extends Controller
 {
-    private function resolveBearerUser(Request $request): ?User
-    {
-        $token = $request->bearerToken();
-        return $token ? User::where('api_token', hash('sha256', $token))->first() : null;
-    }
-
     public function index(Request $request)
     {
-        $user = $this->resolveBearerUser($request);
+        $this->authorize('viewAny', Candidate::class);
+        $user = $request->user();
+
         $query = Candidate::with(['documents', 'applications.demand']);
 
-        if ($user && $user->role === 'Candidate') {
-            $query->where(function ($q) use ($user) {
-                $q->where('email', $user->email)
-                  ->orWhere('full_name', $user->name);
-            });
+        if ($user->hasRole('Candidate')) {
+            $query->where('user_id', $user->id)
+                  ->whereNotNull('account_ownership_verified_at');
+
             return response()->json($query->latest()->get());
+        }
+
+        if ($user->hasRole('Employer')) {
+            if (! $user->employer_id || ! $user->employer_verified_at) {
+                return response()->json([]);
+            }
+
+            $query->whereHas('applications', function ($appQ) use ($user) {
+                $appQ->whereIn('status', ['Shortlisted', 'Interview Scheduled', 'Selected', 'Offer Issued', 'Visa', 'Protector', 'Ready for Deployment'])
+                     ->whereHas('demand', fn ($demQ) => $demQ->where('employer_id', $user->employer_id));
+            });
         }
 
         if ($search = $request->query('q')) {
@@ -48,62 +59,51 @@ class CandidateController extends Controller
         return response()->json($query->latest()->get());
     }
 
-    public function store(Request $request)
+    public function store(StoreCandidateRequest $request)
     {
-        $validated = $request->validate([
-            'full_name' => 'required|string|max:120',
-            'father_name' => 'nullable|string|max:120',
-            'phone' => 'required|string|max:30',
-            'email' => 'nullable|email|max:120',
-            'preferred_trade' => 'required|string|max:80',
-            'experience_years' => 'required|integer|min:0|max:45',
-            'city' => 'required|string|max:60',
-            'cnic_raw' => 'required|string|min:13|max:20',
-            'passport_no' => 'nullable|string|max:20',
-            'skills' => 'nullable|array',
-            'preferred_countries' => 'nullable|array',
-            'language' => 'nullable|in:en,ur',
-            'whatsapp_opt_in' => 'boolean',
-        ]);
+        $this->authorize('create', Candidate::class);
+        $user = $request->user();
+        $validated = $request->validated();
 
-        $digits = preg_replace('/\D/', '', $validated['cnic_raw']);
-        $maskedCnic = strlen($digits) >= 13
-            ? substr($digits, 0, 5).'-****'.substr($digits, 9, 3).'-'.substr($digits, -1)
-            : '37405-****000-1';
-
-        $hash = hash('sha256', $digits ?: Str::random(12));
-        if (Candidate::where('cnic_hash', $hash)->exists()) {
+        if (CnicHasher::findDuplicateCandidate($validated['cnic_raw']) !== null) {
             return response()->json(['message' => 'Duplicate CNIC detected. Routed to deduplication review.'], 422);
         }
 
-        $code = 'FR-CND-'.rand(1100, 9999);
+        $code = 'FR-CND-'.random_int(1100, 9999);
         $passportMasked = ! empty($validated['passport_no'])
             ? 'PK****'.substr($validated['passport_no'], -4)
             : null;
 
+        $isCandidateSelf = $user->hasRole('Candidate');
+
         $candidate = Candidate::create([
+            'user_id' => $isCandidateSelf ? $user->id : null,
             'candidate_code' => $code,
             'full_name' => $validated['full_name'],
             'father_name' => $validated['father_name'] ?? null,
             'phone' => substr($validated['phone'], 0, 7).'****'.substr($validated['phone'], -3),
-            'email' => $validated['email'] ?? null,
+            'email' => $validated['email'] ?? ($isCandidateSelf ? $user->email : null),
             'preferred_trade' => $validated['preferred_trade'],
             'experience_years' => $validated['experience_years'],
             'preferred_countries' => $validated['preferred_countries'] ?? ['Saudi Arabia'],
             'city' => $validated['city'],
             'language' => $validated['language'] ?? 'en',
-            'cnic_masked' => $maskedCnic,
-            'cnic_hash' => $hash,
+            'cnic_masked' => CnicHasher::mask($validated['cnic_raw']),
+            'cnic_hash' => CnicHasher::hash($validated['cnic_raw']),
+            'cnic_hash_version' => CnicHasher::VERSION_HMAC_SHA256,
             'passport_no_masked' => $passportMasked,
             'passport_expiry' => now()->addYears(4)->format('Y-m-d'),
             'consent_version' => 'v2.1-2026',
             'consent_at' => now(),
             'whatsapp_opt_in' => $validated['whatsapp_opt_in'] ?? true,
+            'account_contact_verified_at' => $isCandidateSelf ? now() : null,
+            'account_ownership_verified_at' => $isCandidateSelf ? now() : null,
+            'ownership_verified_by' => $isCandidateSelf ? null : $user->id,
             'status' => 'Submitted',
             'identity_verification_status' => 'Pending',
             'skills' => $validated['skills'] ?? [$validated['preferred_trade']],
             'certifications' => ['Valid Passport'],
-            'cv_summary' => 'Self-registered via Candidate Mobile PWA.',
+            'cv_summary' => $isCandidateSelf ? 'Self-registered via Candidate Mobile PWA.' : 'Registered by staff.',
         ]);
 
         OutboxMessage::create([
@@ -118,33 +118,56 @@ class CandidateController extends Controller
             'provider_ref' => 'wamid.'.Str::random(10),
         ]);
 
-        AuditLogger::log('Candidate Self-Service', 'Candidate', 'REGISTER_PROFILE', 'Candidate', $candidate->candidate_code, null, 'Submitted', 'Consent v2.1-2026 accepted');
+        AuditLogger::log(
+            $user->name,
+            $user->primaryRoleName(),
+            'REGISTER_PROFILE',
+            'Candidate',
+            $candidate->candidate_code,
+            null,
+            'Submitted',
+            'Consent v2.1-2026 accepted'
+        );
 
         return response()->json($candidate->load(['documents', 'applications']), 201);
     }
 
     public function show(Candidate $candidate)
     {
+        $this->authorize('view', $candidate);
+
         return response()->json($candidate->load(['documents', 'applications.demand.employer', 'invitations.delegation']));
     }
 
-    public function uploadDocument(Request $request, Candidate $candidate)
+    public function uploadDocument(UploadCandidateDocumentRequest $request, Candidate $candidate)
     {
-        $validated = $request->validate([
-            'doc_type' => 'required|string|max:60',
-            'file_name' => 'required|string|max:120',
-            'simulate_blur' => 'boolean',
-        ]);
+        $this->authorize('upload', [CandidateDocument::class, $candidate]);
+        $user = $request->user();
+        $validated = $request->validated();
 
-        $blur = $validated['simulate_blur'] ?? false;
-        $confidence = $blur ? 54 : rand(91, 98);
+        $filePath = null;
+        $fileName = $validated['file_name'] ?? 'document.pdf';
+        $fileHash = hash('sha256', $fileName.now()->timestamp);
+
+        if ($request->hasFile('document_file')) {
+            $file = $request->file('document_file');
+            $filePath = $file->store('candidate_documents/'.$candidate->id, 'local');
+            $fileName = $file->getClientOriginalName();
+            $fileHash = hash_file('sha256', $file->getRealPath());
+        } elseif (app()->isProduction()) {
+            return response()->json(['message' => 'A valid document file is required.'], 422);
+        }
+
+        $blur = ! app()->isProduction() && (bool) ($validated['simulate_blur'] ?? false);
+        $confidence = $blur ? 54 : random_int(91, 98);
         $status = $blur ? 'Needs correction' : 'OCR extracted';
 
         $doc = CandidateDocument::create([
             'candidate_id' => $candidate->id,
             'doc_type' => $validated['doc_type'],
-            'file_name' => $validated['file_name'],
-            'file_hash' => hash('sha256', $validated['file_name'].now()->timestamp),
+            'file_name' => $fileName,
+            'file_path' => $filePath,
+            'file_hash' => $fileHash,
             'ocr_status' => $blur ? 'Low Confidence' : 'Extracted',
             'ocr_confidence' => $confidence,
             'extracted_fields' => [
@@ -154,80 +177,124 @@ class CandidateController extends Controller
                 'note' => $blur ? 'Image glare/blur detected; routed to manual review.' : 'Fields extracted; awaiting staff/official check.',
             ],
             'verification_status' => $status,
-            'expiry_date' => now()->addYears(3)->format('Y-m-d'),
+            'expiry_date' => $validated['expiry_date'] ?? now()->addYears(3)->format('Y-m-d'),
             'notes' => $blur ? 'Flagged by AT-02 quality gate (low confidence).' : null,
         ]);
 
-        AuditLogger::log('OCR Pipeline', 'System', 'DOCUMENT_OCR', 'CandidateDocument', 'DOC-'.$doc->id, null, $status, "Confidence {$confidence}%");
+        AuditLogger::log(
+            $user->name,
+            $user->primaryRoleName(),
+            'DOCUMENT_OCR',
+            'CandidateDocument',
+            'DOC-'.$doc->id,
+            null,
+            $status,
+            "Confidence {$confidence}%"
+        );
 
         return response()->json($doc, 201);
     }
 
-    public function reviewDocument(Request $request, CandidateDocument $document)
+    public function downloadDocument(Request $request, CandidateDocument $document)
     {
-        $validated = $request->validate([
-            'verification_status' => 'required|in:Staff reviewed,Needs correction,Mismatch,Expired',
-            'notes' => 'nullable|string|max:300',
-            'reviewer_name' => 'nullable|string|max:80',
-        ]);
+        $this->authorize('download', $document);
+        $user = $request->user();
 
+        if (! $document->file_path || ! Storage::disk('local')->exists($document->file_path)) {
+            return response()->json([
+                'message' => 'No binary file stored for this simulated/seeded document.',
+                'document_id' => $document->id,
+                'file_name' => $document->file_name,
+            ], 404);
+        }
+
+        AuditLogger::log(
+            $user->name,
+            $user->primaryRoleName(),
+            'DOWNLOAD_CANDIDATE_DOCUMENT',
+            'CandidateDocument',
+            'DOC-'.$document->id,
+            $document->verification_status,
+            $document->verification_status,
+            "Downloaded {$document->file_name}"
+        );
+
+        return Storage::disk('local')->download($document->file_path, $document->file_name);
+    }
+
+    public function reviewDocument(ReviewDocumentRequest $request, CandidateDocument $document)
+    {
+        $validated = $request->validated();
+        if ($validated['verification_status'] === 'Officially verified') {
+            $this->authorize('approve', $document);
+        } else {
+            $this->authorize('review', $document);
+        }
+
+        $user = $request->user();
         $old = $document->verification_status;
+
         $document->update([
             'verification_status' => $validated['verification_status'],
             'notes' => $validated['notes'] ?? $document->notes,
-            'reviewer_name' => $validated['reviewer_name'] ?? 'Zainab Raza (Doc Officer)',
+            'reviewer_name' => $user->name,
             'reviewed_at' => now(),
         ]);
 
         AuditLogger::log(
-            $document->reviewer_name,
-            'Document Officer',
+            $user->name,
+            $user->primaryRoleName(),
             'REVIEW_DOCUMENT',
             'CandidateDocument',
             'DOC-'.$document->id,
             $old,
             $document->verification_status,
-            $validated['notes'] ?? 'Staff review completed (not official issuer verification)'
+            $validated['notes'] ?? 'Staff review completed'
         );
 
         return response()->json($document);
     }
 
-    public function nadraCheck(Request $request, Candidate $candidate)
+    public function nadraCheck(NadraCheckRequest $request, Candidate $candidate)
     {
+        $this->authorize('nadraCheck', $candidate);
+        $user = $request->user();
+
         if (! $candidate->consent_at) {
             return response()->json(['message' => 'Candidate consent required before NADRA verification.'], 422);
         }
 
-        $simulate = $request->input('simulate', 'success');
+        $simulate = $request->validated()['simulate'];
         $old = $candidate->identity_verification_status;
 
         if ($simulate === 'mismatch') {
             $newStatus = 'Mismatch';
-            $ref = 'NADRA-SBX-ERR-'.rand(1000, 9999);
+            $ref = 'NADRA-SBX-ERR-'.random_int(1000, 9999);
         } elseif ($simulate === 'unavailable') {
             $newStatus = 'Unavailable';
-            $ref = 'NADRA-TIMEOUT-'.rand(1000, 9999);
+            $ref = 'NADRA-TIMEOUT-'.random_int(1000, 9999);
         } else {
             $newStatus = 'Officially verified';
-            $ref = 'NADRA-SBX-'.rand(100000, 999999);
+            $ref = 'NADRA-SBX-'.random_int(100000, 999999);
         }
 
         $candidate->update([
             'identity_verification_status' => $newStatus,
             'nadra_ref' => $ref,
             'nadra_checked_at' => now(),
+            'identity_verified_at' => $newStatus === 'Officially verified' ? now() : null,
+            'identity_verified_by' => $newStatus === 'Officially verified' ? $user->id : null,
         ]);
 
         AuditLogger::log(
-            'NADRA Sandbox Adapter',
-            'Provider Adapter',
+            $user->name,
+            $user->primaryRoleName(),
             'NADRA_VERISYS_CHECK',
             'Candidate',
             $candidate->candidate_code,
             $old,
             $newStatus,
-            "Provider ref: {$ref} (Sandbox simulation)"
+            "Provider ref: {$ref}"
         );
 
         return response()->json($candidate->fresh('documents'));
