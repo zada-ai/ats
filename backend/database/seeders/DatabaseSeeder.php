@@ -23,6 +23,12 @@ class DatabaseSeeder extends Seeder
 {
     public function run(): void
     {
+        $this->call(RolePermissionSeeder::class);
+
+        if (app()->isProduction()) {
+            return;
+        }
+
         $alJubail = Employer::create([
             'name' => 'Al-Jubail Petrochemical Contracting Co.',
             'country' => 'Saudi Arabia',
@@ -779,6 +785,8 @@ class DatabaseSeeder extends Seeder
                 'email' => 'employer@aljubail.example',
                 'role' => 'Employer',
                 'title' => 'Al-Jubail Petrochemical Panel',
+                'employer_id' => $alJubail->id,
+                'employer_verified_at' => now(),
             ],
             [
                 'name' => 'Salman Haider',
@@ -786,13 +794,45 @@ class DatabaseSeeder extends Seeder
                 'role' => 'Candidate',
                 'title' => 'Client / Candidate Applicant',
             ],
+            [
+                'name' => 'Asadullah Khan',
+                'email' => 'finance@foreignrecruit.pk',
+                'role' => 'Finance Officer',
+                'title' => 'Finance & Ledger Officer',
+            ],
+            [
+                'name' => 'Hina Qureshi',
+                'email' => 'verifier@foreignrecruit.pk',
+                'role' => 'Document Verifier',
+                'title' => 'Document & NADRA Verifier',
+            ],
+            [
+                'name' => 'Nadia Siddiqui',
+                'email' => 'systemadmin@foreignrecruit.pk',
+                'role' => 'Administrator',
+                'title' => 'Operations Administrator',
+            ],
         ];
 
         foreach ($demoUsers as $u) {
-            User::create([
+            $createdUser = User::create([
                 ...$u,
                 'password' => Hash::make('demo1234'),
             ]);
+            $createdUser->syncRoles([$u['role']]);
+
+            if ($u['email'] === 'client@example.pk') {
+                Candidate::where('email', 'client@example.pk')->update([
+                    'user_id' => $createdUser->id,
+                    'account_contact_verified_at' => now(),
+                    'account_ownership_verified_at' => now(),
+                    'ownership_verified_by' => 1,
+                ]);
+                ClientCvSubmission::where('reference_code', 'CV-2026-4102')->update([
+                    'user_id' => $createdUser->id,
+                    'account_ownership_verified_at' => now(),
+                ]);
+            }
         }
     }
 }
