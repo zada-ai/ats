@@ -3,6 +3,8 @@
 namespace App\Http\Controllers\Api\V1;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Api\V1\StoreFinanceTransactionRequest;
+use App\Http\Requests\Api\V1\UpdateProcessingCaseRequest;
 use App\Models\AuditEvent;
 use App\Models\Candidate;
 use App\Models\Demand;
@@ -15,20 +17,32 @@ use Illuminate\Http\Request;
 
 class OperationsController extends Controller
 {
-    public function processingIndex()
+    public function processingIndex(Request $request)
     {
-        return response()->json(
-            ProcessingCase::with(['candidate', 'demand.employer', 'application'])->latest()->get()
-        );
+        $this->authorize('viewAny', ProcessingCase::class);
+        $user = $request->user();
+
+        $query = ProcessingCase::with(['candidate', 'demand.employer', 'application'])->latest();
+
+        if ($user->hasRole('Employer')) {
+            if (! $user->employer_id || ! $user->employer_verified_at) {
+                return response()->json([]);
+            }
+            $query->whereHas('demand', fn ($q) => $q->where('employer_id', $user->employer_id));
+        } elseif ($user->hasRole('Candidate')) {
+            $query->whereHas('candidate', fn ($q) => $q->where('user_id', $user->id)->whereNotNull('account_ownership_verified_at'));
+        }
+
+        return response()->json($query->get());
     }
 
-    public function processingUpdate(Request $request, ProcessingCase $processingCase)
+    public function processingUpdate(UpdateProcessingCaseRequest $request, ProcessingCase $processingCase)
     {
+        $this->authorize('update', $processingCase);
+        $user = $request->user();
+
         $old = "Med:{$processingCase->medical_status}/Visa:{$processingCase->visa_status}/Prot:{$processingCase->protector_status}";
-        $processingCase->update($request->only([
-            'offer_status', 'medical_status', 'medical_ref', 'visa_status', 'visa_ref',
-            'protector_status', 'protector_ref', 'ticket_ref', 'follow_up_notes',
-        ]));
+        $processingCase->update($request->validated());
 
         if ($processingCase->ticket_ref) {
             $processingCase->application->update(['status' => 'Ready for Deployment']);
@@ -39,13 +53,24 @@ class OperationsController extends Controller
         }
 
         $new = "Med:{$processingCase->medical_status}/Visa:{$processingCase->visa_status}/Prot:{$processingCase->protector_status}";
-        AuditLogger::log('Document / Visa Officer', 'Document / Visa Officer', 'UPDATE_PROCESSING', 'ProcessingCase', 'CASE-'.$processingCase->id, $old, $new, 'Stage milestone updated with evidence ref');
+        AuditLogger::log(
+            $user->name,
+            $user->primaryRoleName(),
+            'UPDATE_PROCESSING',
+            'ProcessingCase',
+            'CASE-'.$processingCase->id,
+            $old,
+            $new,
+            'Stage milestone updated with evidence ref'
+        );
 
         return response()->json($processingCase->load(['candidate', 'demand.employer', 'application']));
     }
 
     public function financeIndex()
     {
+        $this->authorize('viewAny', FinanceTransaction::class);
+
         $txns = FinanceTransaction::with(['candidate', 'demand'])->latest()->get();
         $apiSpend = $txns->where('type', 'API Spend')->sum('amount_pkr');
         $receipts = $txns->where('type', 'Receipt')->where('status', 'Paid')->sum('amount_pkr');
@@ -60,32 +85,39 @@ class OperationsController extends Controller
         ]);
     }
 
-    public function financeStore(Request $request)
+    public function financeStore(StoreFinanceTransactionRequest $request)
     {
-        $validated = $request->validate([
-            'candidate_id' => 'nullable|exists:candidates,id',
-            'demand_id' => 'nullable|exists:demands,id',
-            'type' => 'required|in:Fee Schedule,Invoice,Receipt,Refund,API Spend',
-            'category' => 'required|string|max:100',
-            'description' => 'required|string|max:200',
-            'amount_pkr' => 'required|numeric|min:1',
-        ]);
+        $this->authorize('create', FinanceTransaction::class);
+        $user = $request->user();
+        $validated = $request->validated();
 
         $txn = FinanceTransaction::create([
             ...$validated,
             'currency' => 'PKR',
             'status' => $validated['type'] === 'Receipt' ? 'Paid' : 'Approved',
-            'reference_no' => 'TXN-2026-'.rand(1000, 9999),
-            'approved_by' => 'Asadullah Khan (Finance Officer)',
+            'reference_no' => 'TXN-2026-'.random_int(1000, 9999),
+            'approved_by' => "{$user->name} ({$user->primaryRoleName()})",
         ]);
 
-        AuditLogger::log('Asadullah Khan', 'Finance Officer', 'CREATE_FINANCE_ENTRY', 'FinanceTransaction', $txn->reference_no, null, $txn->status, "PKR {$txn->amount_pkr} — {$txn->category}");
+        AuditLogger::log(
+            $user->name,
+            $user->primaryRoleName(),
+            'CREATE_FINANCE_ENTRY',
+            'FinanceTransaction',
+            $txn->reference_no,
+            null,
+            $txn->status,
+            "PKR {$txn->amount_pkr} — {$txn->category}"
+        );
 
         return response()->json($txn->load(['candidate', 'demand']), 201);
     }
 
-    public function financeReverse(FinanceTransaction $transaction)
+    public function financeReverse(Request $request, FinanceTransaction $transaction)
     {
+        $this->authorize('reverse', $transaction);
+        $user = $request->user();
+
         if ($transaction->status === 'Reversed') {
             return response()->json(['message' => 'Already reversed.'], 422);
         }
@@ -99,14 +131,23 @@ class OperationsController extends Controller
             'amount_pkr' => -1 * abs((float) $transaction->amount_pkr),
             'currency' => 'PKR',
             'status' => 'Approved',
-            'reference_no' => 'REV-'.substr($transaction->reference_no, 0, 12).'-'.rand(10, 99),
-            'approved_by' => 'Asadullah Khan (Finance Officer)',
+            'reference_no' => 'REV-'.substr($transaction->reference_no, 0, 12).'-'.random_int(10, 99),
+            'approved_by' => "{$user->name} ({$user->primaryRoleName()})",
             'reversal_of_id' => $transaction->id,
         ]);
 
         $transaction->update(['status' => 'Reversed']);
 
-        AuditLogger::log('Asadullah Khan', 'Finance Officer', 'REVERSE_TRANSACTION', 'FinanceTransaction', $transaction->reference_no, 'Paid', 'Reversed', "Append-only reversal {$reversal->reference_no}");
+        AuditLogger::log(
+            $user->name,
+            $user->primaryRoleName(),
+            'REVERSE_TRANSACTION',
+            'FinanceTransaction',
+            $transaction->reference_no,
+            'Paid',
+            'Reversed',
+            "Append-only reversal {$reversal->reference_no}"
+        );
 
         return response()->json($reversal, 201);
     }
@@ -116,13 +157,23 @@ class OperationsController extends Controller
         return response()->json(WorkflowRule::orderBy('id')->get());
     }
 
-    public function workflowToggle(WorkflowRule $rule)
+    public function workflowToggle(Request $request, WorkflowRule $rule)
     {
+        $user = $request->user();
         $old = $rule->is_active ? 'Active' : 'Paused';
         $rule->update(['is_active' => ! $rule->is_active]);
         $new = $rule->is_active ? 'Active' : 'Paused';
 
-        AuditLogger::log('Super Admin', 'Super Admin', 'TOGGLE_WORKFLOW_RULE', 'WorkflowRule', 'RULE-'.$rule->id, $old, $new, $rule->name);
+        AuditLogger::log(
+            $user->name,
+            $user->primaryRoleName(),
+            'TOGGLE_WORKFLOW_RULE',
+            'WorkflowRule',
+            'RULE-'.$rule->id,
+            $old,
+            $new,
+            $rule->name
+        );
 
         return response()->json($rule);
     }
@@ -139,12 +190,12 @@ class OperationsController extends Controller
 
     public function aiAssistant(Request $request)
     {
-        $prompt = strtolower(trim($request->input('prompt', '')));
-        $role = $request->input('role', 'Recruiter');
+        $user = $request->user();
+        $role = $user->primaryRoleName();
 
         if ($role === 'Candidate') {
             return response()->json([
-                'reply' => 'Assalam-o-Alaikum! Aap ki application (FR-CND-1041) is waqt **Protectorate of Emigrants** stage par hai. Medical Fit (GAMCA-RWP-77210) aur KSA Visa issued ho chuka hai. Koi document upload karna ho to Candidate Portal ke "Documents" tab se upload karein.',
+                'reply' => 'Assalam-o-Alaikum! Aap ki application status aap ke Candidate Portal par mojood hai. Koi document upload karna ho to Candidate Portal ke "Documents" tab se upload karein.',
                 'requires_approval' => false,
                 'proposed_actions' => [],
             ]);

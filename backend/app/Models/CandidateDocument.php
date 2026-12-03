@@ -19,4 +19,9 @@ class CandidateDocument extends Model
     {
         return $this->belongsTo(Candidate::class);
     }
+
+    public function assignedVerifier(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'assigned_verifier_id');
+    }
 }

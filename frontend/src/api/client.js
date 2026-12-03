@@ -1,28 +1,59 @@
 const BASE = '/api/v1';
-const TOKEN_KEY = 'fr_ats_token';
+const LEGACY_TOKEN_KEY = 'fr_ats_token';
 
-export function getStoredToken() {
-  return localStorage.getItem(TOKEN_KEY);
+// Clear any legacy localStorage token from pre-cookie builds
+try {
+  localStorage.removeItem(LEGACY_TOKEN_KEY);
+} catch {
+  // ignore storage errors
 }
 
-export function setStoredToken(token) {
-  if (token) localStorage.setItem(TOKEN_KEY, token);
-  else localStorage.removeItem(TOKEN_KEY);
+function getXsrfToken() {
+  const match = document.cookie.match(/(?:^|;\s*)XSRF-TOKEN=([^;]+)/);
+  return match ? decodeURIComponent(match[1]) : null;
+}
+
+async function ensureCsrfCookie() {
+  await fetch('/sanctum/csrf-cookie', {
+    credentials: 'include',
+    headers: { Accept: 'application/json' },
+  });
+}
+
+export function getStoredToken() {
+  return null;
+}
+
+export function setStoredToken() {
+  try {
+    localStorage.removeItem(LEGACY_TOKEN_KEY);
+  } catch {
+    // ignore
+  }
 }
 
 async function request(path, options = {}) {
-  const token = getStoredToken();
+  const method = (options.method || 'GET').toUpperCase();
+  if (['POST', 'PUT', 'PATCH', 'DELETE'].includes(method) && !getXsrfToken()) {
+    await ensureCsrfCookie();
+  }
+
+  const xsrf = getXsrfToken();
   const res = await fetch(`${BASE}${path}`, {
+    credentials: 'include',
     headers: {
       'Content-Type': 'application/json',
       Accept: 'application/json',
-      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      ...(xsrf ? { 'X-XSRF-TOKEN': xsrf } : {}),
       ...(options.headers || {}),
     },
     ...options,
   });
 
   const data = await res.json().catch(() => ({}));
+  if (res.status === 401 && !['/auth/login', '/auth/me'].includes(path)) {
+    window.dispatchEvent(new CustomEvent('fr:unauthorized'));
+  }
   if (!res.ok) {
     throw new Error(data.message || `Request failed (${res.status})`);
   }
@@ -30,10 +61,21 @@ async function request(path, options = {}) {
 }
 
 export const api = {
-  login: (email, password) =>
-    request('/auth/login', { method: 'POST', body: JSON.stringify({ email, password }) }),
+  login: async (email, password) => {
+    await ensureCsrfCookie();
+    return request('/auth/login', { method: 'POST', body: JSON.stringify({ email, password }) });
+  },
   me: () => request('/auth/me'),
   logout: () => request('/auth/logout', { method: 'POST' }),
+  logoutAll: () => request('/auth/logout-all', { method: 'POST' }),
+  requestCandidateOtp: async (body) => {
+    await ensureCsrfCookie();
+    return request('/auth/candidate/register-otp', { method: 'POST', body: JSON.stringify(body) });
+  },
+  registerCandidatePublic: async (body) => {
+    await ensureCsrfCookie();
+    return request('/auth/candidate/register', { method: 'POST', body: JSON.stringify(body) });
+  },
   health: () => request('/health'),
   dashboard: () => request('/dashboard'),
   candidates: (q = '') => request(`/candidates${q ? `?q=${encodeURIComponent(q)}` : ''}`),
@@ -41,6 +83,22 @@ export const api = {
   createCandidate: (body) => request('/candidates', { method: 'POST', body: JSON.stringify(body) }),
   uploadDocument: (candidateId, body) =>
     request(`/candidates/${candidateId}/documents`, { method: 'POST', body: JSON.stringify(body) }),
+  uploadCandidateDocument: async (candidateId, formData) => {
+    if (!getXsrfToken()) await ensureCsrfCookie();
+    const xsrf = getXsrfToken();
+    const res = await fetch(`${BASE}/candidates/${candidateId}/documents`, {
+      method: 'POST',
+      credentials: 'include',
+      headers: {
+        Accept: 'application/json',
+        ...(xsrf ? { 'X-XSRF-TOKEN': xsrf } : {}),
+      },
+      body: formData,
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(data.message || `Document upload failed (${res.status})`);
+    return data;
+  },
   reviewDocument: (docId, body) =>
     request(`/documents/${docId}/review`, { method: 'PATCH', body: JSON.stringify(body) }),
   nadraCheck: (candidateId, simulate = 'success') =>
@@ -82,14 +140,42 @@ export const api = {
     request('/ai-assistant', { method: 'POST', body: JSON.stringify({ prompt, role }) }),
   clientCvs: () => request('/client-cvs'),
   uploadClientCv: async (formData) => {
+    if (!getXsrfToken()) await ensureCsrfCookie();
+    const xsrf = getXsrfToken();
     const res = await fetch(`${BASE}/client-cvs`, {
       method: 'POST',
-      headers: { Accept: 'application/json' },
+      credentials: 'include',
+      headers: {
+        Accept: 'application/json',
+        ...(xsrf ? { 'X-XSRF-TOKEN': xsrf } : {}),
+      },
       body: formData,
     });
     const data = await res.json().catch(() => ({}));
     if (!res.ok) throw new Error(data.message || `Upload failed (${res.status})`);
     return data;
+  },
+  downloadClientCv: async (id, fileName = 'cv-document') => {
+    const res = await fetch(`${BASE}/client-cvs/${id}/download`, {
+      credentials: 'include',
+    });
+    if (res.status === 401) {
+      window.dispatchEvent(new CustomEvent('fr:unauthorized'));
+      throw new Error('Session expired. Please sign in again.');
+    }
+    if (!res.ok) {
+      const data = await res.json().catch(() => ({}));
+      throw new Error(data.message || `Download failed (${res.status})`);
+    }
+    const blob = await res.blob();
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = fileName;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(url);
   },
   contactClientCv: (id, body) =>
     request(`/client-cvs/${id}/contact`, { method: 'POST', body: JSON.stringify(body) }),

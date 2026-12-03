@@ -28,33 +28,33 @@ export function AiAssistantDrawer({ open, onClose, role, onToast }) {
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex justify-end bg-slate-950/70 backdrop-blur-sm">
-      <div className="w-full max-w-md bg-slate-900 border-l border-slate-800 h-full flex flex-col shadow-2xl">
-        <div className="px-5 py-4 border-b border-slate-800 flex items-center justify-between bg-gradient-to-r from-slate-900 to-sky-950/60">
+    <div className="fixed inset-0 z-50 flex justify-end bg-[#1B3054]/50 backdrop-blur-sm">
+      <div className="w-full max-w-md bg-white border-l border-[#DCE2EC] h-full flex flex-col shadow-2xl">
+        <div className="px-5 py-4 border-b border-[#DCE2EC] flex items-center justify-between bg-[#1B3054] text-white">
           <div className="flex items-center gap-2.5">
-            <div className="p-2 rounded-xl bg-sky-500/20 text-sky-400">
+            <div className="p-2 rounded-xl bg-[#E7BD5A]/20 text-[#E7BD5A]">
               <Bot className="w-5 h-5" />
             </div>
             <div>
-              <h3 className="text-sm font-semibold text-white">Recruitment AI Assistant</h3>
-              <p className="text-xs text-slate-400">EN / Roman Urdu • Role-scoped ({role})</p>
+              <h3 className="text-sm font-bold text-white">Recruitment AI Assistant</h3>
+              <p className="text-xs text-slate-300">EN / Roman Urdu • Role-scoped ({role})</p>
             </div>
           </div>
-          <button onClick={onClose} className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800">
+          <button onClick={onClose} className="p-1.5 rounded-lg text-slate-300 hover:text-white hover:bg-white/10 transition">
             <X className="w-4 h-4" />
           </button>
         </div>
 
-        <div className="flex-1 overflow-y-auto p-5 space-y-4">
-          <div className="p-3.5 rounded-xl bg-amber-500/10 border border-amber-500/25 text-xs text-amber-200 flex gap-2.5">
-            <ShieldAlert className="w-4 h-4 shrink-0 text-amber-400 mt-0.5" />
+        <div className="flex-1 overflow-y-auto p-5 space-y-4 bg-[#F7F9FC]">
+          <div className="p-3.5 rounded-xl bg-[#E7BD5A]/15 border border-[#E7BD5A]/50 text-xs text-[#1B3054] flex gap-2.5">
+            <ShieldAlert className="w-4 h-4 shrink-0 text-[#1B3054] mt-0.5" />
             <span>
               Safety Guard: AI proposes lists &amp; estimates cost only. Never executes bulk sends, hiring decisions, or exports without human approval.
             </span>
           </div>
 
           <div className="space-y-2">
-            <p className="text-xs font-medium text-slate-400 uppercase tracking-wider">Quick Prompts</p>
+            <p className="text-xs font-semibold text-[#4C5B77] uppercase tracking-wider">Quick Prompts</p>
             <div className="flex flex-wrap gap-2">
               {[
                 'Find TIG welders for this demand and prepare a delegation on Monday',
@@ -64,7 +64,7 @@ export function AiAssistantDrawer({ open, onClose, role, onToast }) {
                   key={q}
                   type="button"
                   onClick={() => setPrompt(q)}
-                  className="text-left text-xs px-3 py-1.5 rounded-lg bg-slate-800/80 hover:bg-slate-800 text-sky-300 border border-slate-700/70 transition"
+                  className="text-left text-xs px-3 py-1.5 rounded-lg bg-white hover:bg-[#1B3054]/5 text-[#1B3054] border border-[#DCE2EC] font-medium transition"
                 >
                   {q}
                 </button>
@@ -73,29 +73,29 @@ export function AiAssistantDrawer({ open, onClose, role, onToast }) {
           </div>
 
           {result && (
-            <div className="p-4 rounded-xl bg-slate-800/70 border border-slate-700 space-y-3">
-              <div className="flex items-center gap-2 text-sky-400 text-xs font-semibold">
-                <Sparkles className="w-4 h-4" />
+            <div className="p-4 rounded-xl bg-white border border-[#DCE2EC] shadow-sm space-y-3">
+              <div className="flex items-center gap-2 text-[#1B3054] text-xs font-bold">
+                <Sparkles className="w-4 h-4 text-[#E7BD5A]" />
                 Assistant Proposal
               </div>
-              <p className="text-sm text-slate-200 leading-relaxed">{result.reply}</p>
+              <p className="text-sm text-[#1B3054] leading-relaxed">{result.reply}</p>
 
               {result.fairness_note && (
-                <p className="text-[11px] text-emerald-300/90 bg-emerald-500/10 border border-emerald-500/20 rounded-lg px-2.5 py-1.5">
+                <p className="text-[11px] text-emerald-800 bg-emerald-50 border border-emerald-200 rounded-lg px-2.5 py-1.5">
                   {result.fairness_note}
                 </p>
               )}
 
               {result.proposed_candidates?.length > 0 && (
                 <div className="space-y-1.5 pt-1">
-                  <p className="text-xs font-medium text-slate-400">Proposed Roster ({result.proposed_candidates.length})</p>
+                  <p className="text-xs font-semibold text-[#4C5B77]">Proposed Roster ({result.proposed_candidates.length})</p>
                   {result.proposed_candidates.map((c) => (
-                    <div key={c.id} className="flex items-center justify-between text-xs bg-slate-900/80 px-3 py-2 rounded-lg border border-slate-800">
+                    <div key={c.id} className="flex items-center justify-between text-xs bg-[#F7F9FC] px-3 py-2 rounded-lg border border-[#DCE2EC]">
                       <div>
-                        <span className="font-medium text-white">{c.name}</span>
-                        <span className="ml-2 font-mono text-[11px] text-slate-400">{c.code}</span>
+                        <span className="font-semibold text-[#1B3054]">{c.name}</span>
+                        <span className="ml-2 text-[11px] text-[#4C5B77]">{c.code}</span>
                       </div>
-                      <span className="text-sky-300">{c.experience}</span>
+                      <span className="font-medium text-[#1B3054]">{c.experience}</span>
                     </div>
                   ))}
                 </div>
@@ -107,9 +107,9 @@ export function AiAssistantDrawer({ open, onClose, role, onToast }) {
                     onToast(`Draft delegation & WhatsApp batch (PKR ${result.estimated_cost_pkr}) queued for Recruiter Approval.`, 'success');
                     onClose();
                   }}
-                  className="w-full mt-2 py-2 px-3 rounded-lg bg-sky-600 hover:bg-sky-500 text-white text-xs font-semibold flex items-center justify-center gap-2 transition"
+                  className="w-full mt-2 py-2.5 px-3 btn-primary text-xs flex items-center justify-center gap-2"
                 >
-                  <CheckCircle2 className="w-4 h-4" />
+                  <CheckCircle2 className="w-4 h-4 text-[#E7BD5A]" />
                   Approve Proposal &amp; Send to Delegation Queue
                 </button>
               )}
@@ -117,17 +117,17 @@ export function AiAssistantDrawer({ open, onClose, role, onToast }) {
           )}
         </div>
 
-        <form onSubmit={handleAsk} className="p-4 border-t border-slate-800 bg-slate-900/90 flex gap-2">
+        <form onSubmit={handleAsk} className="p-4 border-t border-[#DCE2EC] bg-white flex gap-2">
           <input
             value={prompt}
             onChange={(e) => setPrompt(e.target.value)}
             placeholder="Ask in English or Roman Urdu..."
-            className="flex-1 bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-sky-500"
+            className="flex-1 brand-input px-3.5 py-2.5 text-sm"
           />
           <button
             type="submit"
             disabled={loading}
-            className="px-4 py-2.5 rounded-xl bg-sky-600 hover:bg-sky-500 disabled:opacity-50 text-white text-sm font-medium flex items-center gap-1.5 transition"
+            className="px-4 py-2.5 btn-primary disabled:opacity-50 text-sm flex items-center gap-1.5"
           >
             <Send className="w-4 h-4" />
           </button>

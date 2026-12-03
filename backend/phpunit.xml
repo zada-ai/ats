@@ -32,5 +32,7 @@
         <env name="PULSE_ENABLED" value="false"/>
         <env name="TELESCOPE_ENABLED" value="false"/>
         <env name="NIGHTWATCH_ENABLED" value="false"/>
+        <env name="CNIC_HMAC_KEY" value="testing-only-hmac-key-not-for-production"/>
+        <env name="SANCTUM_TOKEN_EXPIRATION" value="480"/>
     </php>
 </phpunit>

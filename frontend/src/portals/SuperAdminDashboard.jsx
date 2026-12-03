@@ -78,107 +78,112 @@ export function SuperAdminDashboard({ data, onRefresh, onToast }) {
     <div className="space-y-6">
       {/* KPI Grid */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <div className="p-5 rounded-2xl bg-slate-900/80 border border-slate-800 shadow-lg">
+        <div className="p-5 rounded-2xl bg-white border border-[#DCE2EC] shadow-lg">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-medium text-slate-400">Talent Pool</span>
-            <Users className="w-4 h-4 text-sky-400" />
+            <span className="text-xs font-medium text-[#4C5B77]">Talent Pool</span>
+            <Users className="w-4 h-4 text-[#1B3054]" />
           </div>
           <div className="mt-2 flex items-baseline gap-2">
-            <span className="text-2xl font-bold text-white">{kpis.total_candidates ?? 0}</span>
-            <span className="text-xs text-emerald-400">{kpis.verified_candidates ?? 0} NADRA Verified</span>
+            <span className="text-2xl font-bold text-[#1B3054]">{kpis.total_candidates ?? 0}</span>
+            <span className="text-xs text-emerald-700">{kpis.verified_candidates ?? 0} NADRA Verified</span>
           </div>
-          <p className="mt-1 text-[11px] text-slate-500">Target load: 50,000+ profiles</p>
+          <p className="mt-1 text-[11px] text-[#4C5B77]">Target load: 50,000+ profiles</p>
         </div>
 
-        <div className="p-5 rounded-2xl bg-slate-900/80 border border-slate-800 shadow-lg">
+        <div className="p-5 rounded-2xl bg-white border border-[#DCE2EC] shadow-lg">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-medium text-slate-400">Authorized Demands</span>
-            <Briefcase className="w-4 h-4 text-cyan-400" />
+            <span className="text-xs font-medium text-[#4C5B77]">Authorized Demands</span>
+            <Briefcase className="w-4 h-4 text-[#1B3054]" />
           </div>
           <div className="mt-2 flex items-baseline gap-2">
-            <span className="text-2xl font-bold text-white">{kpis.active_demands ?? 0}</span>
-            <span className="text-xs text-cyan-300">{kpis.open_vacancies ?? 0} open vacancies</span>
+            <span className="text-2xl font-bold text-[#1B3054]">{kpis.active_demands ?? 0}</span>
+            <span className="text-xs text-[#1B3054]">{kpis.open_vacancies ?? 0} open vacancies</span>
           </div>
-          <p className="mt-1 text-[11px] text-slate-500">OEP Licence: 5355/RWP</p>
+          <p className="mt-1 text-[11px] text-[#4C5B77]">OEP Licence: 5355/RWP</p>
         </div>
 
-        <div className="p-5 rounded-2xl bg-slate-900/80 border border-slate-800 shadow-lg">
+        <div className="p-5 rounded-2xl bg-white border border-[#DCE2EC] shadow-lg">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-medium text-slate-400">Monthly API Spend</span>
-            <DollarSign className="w-4 h-4 text-amber-400" />
+            <span className="text-xs font-medium text-[#4C5B77]">Monthly API Spend</span>
+            <DollarSign className="w-4 h-4 text-[#B4831D]" />
           </div>
           <div className="mt-2 flex items-baseline gap-2">
-            <span className="text-2xl font-bold text-white">
+            <span className="text-2xl font-bold text-[#1B3054]">
               PKR {Number(kpis.api_spend_pkr ?? 0).toLocaleString()}
             </span>
-            <span className="text-xs text-slate-400">/ 30,000 cap</span>
+            <span className="text-xs text-[#4C5B77]">/ 30,000 cap</span>
           </div>
-          <div className="mt-2 h-1.5 w-full bg-slate-800 rounded-full overflow-hidden">
+          <div className="mt-2 h-1.5 w-full bg-[#E2E8F0] rounded-full overflow-hidden">
             <div
-              className="h-full bg-gradient-to-r from-sky-500 to-cyan-400 rounded-full"
+              className="h-full bg-[#E7BD5A] rounded-full"
               style={{ width: `${Math.min(100, ((kpis.api_spend_pkr || 0) / 30000) * 100)}%` }}
             />
           </div>
         </div>
 
-        <div className="p-5 rounded-2xl bg-slate-900/80 border border-slate-800 shadow-lg">
+        <div className="p-5 rounded-2xl bg-white border border-[#DCE2EC] shadow-lg">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-medium text-slate-400">Compliance &amp; Outbox</span>
-            <ShieldCheck className="w-4 h-4 text-emerald-400" />
+            <span className="text-xs font-medium text-[#4C5B77]">Compliance &amp; Outbox</span>
+            <ShieldCheck className="w-4 h-4 text-emerald-700" />
           </div>
           <div className="mt-2 flex items-baseline gap-2">
-            <span className="text-2xl font-bold text-white">{kpis.messages_delivered ?? 0}</span>
-            <span className="text-xs text-emerald-400">Delivered (0 dupes)</span>
+            <span className="text-2xl font-bold text-[#1B3054]">{kpis.messages_delivered ?? 0}</span>
+            <span className="text-xs text-emerald-700">Delivered (0 dupes)</span>
           </div>
-          <p className="mt-1 text-[11px] text-orange-300">{kpis.needs_correction ?? 0} doc(s) need correction</p>
+          <p className="mt-1 text-[11px] text-amber-700">{kpis.needs_correction ?? 0} doc(s) need correction</p>
         </div>
       </div>
 
       {/* Shared Client CVs Inbox */}
-      <div className="p-6 rounded-2xl bg-slate-900/80 border border-sky-500/30 space-y-4 shadow-lg">
+      <div className="p-6 rounded-2xl bg-white border border-[#DCE2EC] space-y-4 shadow-lg">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
-            <h3 className="text-sm font-semibold text-white flex items-center gap-2">
-              <FileText className="w-4 h-4 text-sky-400" />
+            <h3 className="text-sm font-semibold text-[#1B3054] flex items-center gap-2">
+              <FileText className="w-4 h-4 text-[#1B3054]" />
               Shared Client CVs Inbox (From Client CV Portal)
             </h3>
-            <p className="text-xs text-slate-400">
+            <p className="text-xs text-[#4C5B77]">
               Review CVs uploaded by clients, download files, and contact them directly via WhatsApp, Email, or Phone.
             </p>
           </div>
-          <span className="text-xs font-mono px-2.5 py-1 rounded-full bg-amber-500/15 text-amber-300 border border-amber-500/30">
+          <span className="text-xs font-mono px-2.5 py-1 rounded-full bg-amber-500/15 text-[#9A6E12] border border-amber-500/30">
             {clientCvs.filter((c) => c.status === 'Submitted to Admin').length} awaiting contact
           </span>
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
           {clientCvs.map((cv) => (
-            <div key={cv.id} className="p-4 rounded-xl bg-slate-950/80 border border-slate-800 space-y-2.5">
+            <div key={cv.id} className="p-4 rounded-xl bg-[#F7F9FC] border border-[#DCE2EC] space-y-2.5">
               <div className="flex items-start justify-between gap-2">
                 <div>
                   <div className="flex items-center gap-2">
-                    <span className="text-sm font-semibold text-white">{cv.full_name}</span>
-                    <span className="font-mono text-[11px] text-sky-300">{cv.reference_code}</span>
+                    <span className="text-sm font-semibold text-[#1B3054]">{cv.full_name}</span>
+                    <span className="font-mono text-[11px] text-[#1B3054]">{cv.reference_code}</span>
                   </div>
-                  <p className="text-xs text-slate-400">
+                  <p className="text-xs text-[#4C5B77]">
                     {cv.preferred_trade} • {cv.experience_years} yrs • {cv.city} • {cv.phone}
                   </p>
                 </div>
                 <StatusBadge label={cv.status} />
               </div>
 
-              {cv.cv_summary && <p className="text-xs text-slate-300">{cv.cv_summary}</p>}
+              {cv.cv_summary && <p className="text-xs text-[#4C5B77]">{cv.cv_summary}</p>}
 
-              <div className="flex flex-wrap items-center justify-between gap-2 pt-1 border-t border-slate-800/80">
-                <a
-                  href={`/api/v1/client-cvs/${cv.id}/download`}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="inline-flex items-center gap-1.5 text-xs text-sky-300 hover:text-sky-200 font-mono"
+              <div className="flex flex-wrap items-center justify-between gap-2 pt-1 border-t border-[#DCE2EC]">
+                <button
+                  type="button"
+                  onClick={async () => {
+                    try {
+                      await api.downloadClientCv(cv.id, cv.file_name);
+                    } catch (err) {
+                      onToast(err.message, 'error');
+                    }
+                  }}
+                  className="inline-flex items-center gap-1.5 text-xs text-[#1B3054] hover:text-[#1B3054] font-mono"
                 >
                   <Download className="w-3.5 h-3.5" />
                   {cv.file_name} ({cv.file_size_kb} KB)
-                </a>
+                </button>
                 <button
                   onClick={() => {
                     setContactTarget(cv);
@@ -186,7 +191,7 @@ export function SuperAdminDashboard({ data, onRefresh, onToast }) {
                       `Assalam-o-Alaikum ${cv.full_name}, we reviewed your CV (${cv.reference_code}) for ${cv.preferred_trade}. Please confirm your availability for an interview.`
                     );
                   }}
-                  className="px-3 py-1.5 rounded-lg bg-sky-600 hover:bg-sky-500 text-white text-xs font-semibold flex items-center gap-1.5"
+                  className="px-3 py-1.5 rounded-lg bg-[#1B3054] hover:bg-[#13233E] text-white text-xs font-semibold flex items-center gap-1.5"
                 >
                   <MessageSquare className="w-3.5 h-3.5" />
                   {cv.contacted_at ? 'Contact Again' : 'Contact Client'}
@@ -194,7 +199,7 @@ export function SuperAdminDashboard({ data, onRefresh, onToast }) {
               </div>
 
               {cv.contacted_at && (
-                <p className="text-[11px] text-emerald-300 bg-emerald-500/10 border border-emerald-500/20 rounded-lg px-2.5 py-1.5">
+                <p className="text-[11px] text-emerald-700 bg-emerald-500/10 border border-emerald-500/20 rounded-lg px-2.5 py-1.5">
                   Contacted via {cv.contact_channel}: &ldquo;{cv.contact_message}&rdquo;
                 </p>
               )}
@@ -203,12 +208,12 @@ export function SuperAdminDashboard({ data, onRefresh, onToast }) {
         </div>
 
         {contactTarget && (
-          <form onSubmit={handleContactSubmit} className="p-4 rounded-xl bg-slate-950 border border-sky-500/50 space-y-3">
+          <form onSubmit={handleContactSubmit} className="p-4 rounded-xl bg-white border border-sky-500/50 space-y-3">
             <div className="flex items-center justify-between">
-              <span className="text-xs font-semibold text-white">
+              <span className="text-xs font-semibold text-[#1B3054]">
                 Contact {contactTarget.full_name} ({contactTarget.phone})
               </span>
-              <button type="button" onClick={() => setContactTarget(null)} className="text-xs text-slate-400 hover:text-white">
+              <button type="button" onClick={() => setContactTarget(null)} className="text-xs text-[#4C5B77] hover:text-[#1B3054]">
                 Cancel
               </button>
             </div>
@@ -220,8 +225,8 @@ export function SuperAdminDashboard({ data, onRefresh, onToast }) {
                   onClick={() => setContactChannel(ch)}
                   className={`px-3 py-1.5 rounded-lg text-xs font-semibold border ${
                     contactChannel === ch
-                      ? 'bg-sky-600 border-sky-500 text-white'
-                      : 'bg-slate-900 border-slate-800 text-slate-400'
+                      ? 'bg-[#1B3054] border-[#1B3054] text-white'
+                      : 'bg-white border-[#DCE2EC] text-[#4C5B77] hover:text-[#1B3054]'
                   }`}
                 >
                   {ch}
@@ -233,7 +238,7 @@ export function SuperAdminDashboard({ data, onRefresh, onToast }) {
               required
               value={contactMsg}
               onChange={(e) => setContactMsg(e.target.value)}
-              className="w-full bg-slate-900 border border-slate-800 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-sky-500"
+              className="w-full bg-white border border-[#DCE2EC] rounded-xl px-3 py-2 text-xs text-[#1B3054] focus:outline-none focus:border-[#1B3054]"
             />
             <button
               type="submit"
@@ -248,13 +253,13 @@ export function SuperAdminDashboard({ data, onRefresh, onToast }) {
 
       {/* Funnel + Operating Cost Simulator */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-        <div className="lg:col-span-5 p-6 rounded-2xl bg-slate-900/80 border border-slate-800 space-y-4">
+        <div className="lg:col-span-5 p-6 rounded-2xl bg-white border border-[#DCE2EC] space-y-4">
           <div className="flex items-center justify-between">
-            <h3 className="text-sm font-semibold text-white flex items-center gap-2">
-              <Activity className="w-4 h-4 text-sky-400" />
+            <h3 className="text-sm font-semibold text-[#1B3054] flex items-center gap-2">
+              <Activity className="w-4 h-4 text-[#1B3054]" />
               Recruitment Pipeline Funnel
             </h3>
-            <span className="text-[11px] text-slate-400">Live DB counts</span>
+            <span className="text-[11px] text-[#4C5B77]">Live DB counts</span>
           </div>
           <div className="space-y-3">
             {(data?.funnel || []).map((f) => {
@@ -262,11 +267,11 @@ export function SuperAdminDashboard({ data, onRefresh, onToast }) {
               return (
                 <div key={f.stage} className="space-y-1">
                   <div className="flex justify-between text-xs">
-                    <span className="text-slate-300">{f.stage}</span>
-                    <span className="font-mono font-semibold text-white">{f.count}</span>
+                    <span className="text-[#4C5B77]">{f.stage}</span>
+                    <span className="font-mono font-semibold text-[#1B3054]">{f.count}</span>
                   </div>
-                  <div className="h-2 bg-slate-800 rounded-full overflow-hidden">
-                    <div className="h-full bg-gradient-to-r from-blue-600 to-sky-400 rounded-full" style={{ width: `${pct}%` }} />
+                  <div className="h-2 bg-[#E2E8F0] rounded-full overflow-hidden">
+                    <div className="h-full bg-gradient-to-r from-[#1B3054] to-[#E7BD5A] rounded-full" style={{ width: `${pct}%` }} />
                   </div>
                 </div>
               );
@@ -274,20 +279,20 @@ export function SuperAdminDashboard({ data, onRefresh, onToast }) {
           </div>
         </div>
 
-        <div className="lg:col-span-7 p-6 rounded-2xl bg-slate-900/80 border border-slate-800 space-y-4">
+        <div className="lg:col-span-7 p-6 rounded-2xl bg-white border border-[#DCE2EC] space-y-4">
           <div className="flex items-center justify-between flex-wrap gap-2">
-            <h3 className="text-sm font-semibold text-white flex items-center gap-2">
-              <Sliders className="w-4 h-4 text-cyan-400" />
+            <h3 className="text-sm font-semibold text-[#1B3054] flex items-center gap-2">
+              <Sliders className="w-4 h-4 text-[#1B3054]" />
               Monthly Operating Scenario &amp; API Cost Model (PKR)
             </h3>
-            <span className="text-xs px-2.5 py-1 rounded-full bg-sky-500/15 text-sky-300 border border-sky-500/30 font-mono">
+            <span className="text-xs px-2.5 py-1 rounded-full bg-[#E7BD5A]/20 text-[#1B3054] border border-[#DCE2EC] font-mono">
               USD 1 = PKR 280
             </span>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-1">
             <div>
-              <label className="text-xs text-slate-400 block mb-1.5">Candidates / mo</label>
+              <label className="text-xs text-[#4C5B77] block mb-1.5">Candidates / mo</label>
               <div className="flex gap-1.5">
                 {[500, 1000, 3000].map((v) => (
                   <button
@@ -295,8 +300,8 @@ export function SuperAdminDashboard({ data, onRefresh, onToast }) {
                     onClick={() => setMonthlyCandidates(v)}
                     className={`flex-1 py-1.5 rounded-lg text-xs font-semibold border transition ${
                       monthlyCandidates === v
-                        ? 'bg-sky-600 border-sky-500 text-white'
-                        : 'bg-slate-950 border-slate-800 text-slate-400 hover:text-white'
+                        ? 'bg-[#1B3054] border-[#1B3054] text-white'
+                        : 'bg-white border-[#DCE2EC] text-[#4C5B77] hover:text-[#1B3054]'
                     }`}
                   >
                     {v.toLocaleString()}
@@ -306,8 +311,8 @@ export function SuperAdminDashboard({ data, onRefresh, onToast }) {
             </div>
 
             <div>
-              <label className="text-xs text-slate-400 block mb-1.5">
-                NADRA Verified: <span className="text-white font-semibold">{nadraPct}%</span>
+              <label className="text-xs text-[#4C5B77] block mb-1.5">
+                NADRA Verified: <span className="text-[#1B3054] font-semibold">{nadraPct}%</span>
               </label>
               <input
                 type="range"
@@ -321,8 +326,8 @@ export function SuperAdminDashboard({ data, onRefresh, onToast }) {
             </div>
 
             <div>
-              <label className="text-xs text-slate-400 block mb-1.5">
-                WhatsApp Utility Msgs: <span className="text-white font-semibold">{waMsgsPerCand}/cand</span>
+              <label className="text-xs text-[#4C5B77] block mb-1.5">
+                WhatsApp Utility Msgs: <span className="text-[#1B3054] font-semibold">{waMsgsPerCand}/cand</span>
               </label>
               <input
                 type="range"
@@ -343,18 +348,18 @@ export function SuperAdminDashboard({ data, onRefresh, onToast }) {
               { label: 'SES Email', val: emailCost },
               { label: 'Other APIs', val: otherCost },
             ].map((item) => (
-              <div key={item.label} className="p-3 rounded-xl bg-slate-950/80 border border-slate-800">
-                <div className="text-[11px] text-slate-400">{item.label}</div>
-                <div className="text-sm font-mono font-bold text-white mt-0.5">
+              <div key={item.label} className="p-3 rounded-xl bg-[#F7F9FC] border border-[#DCE2EC]">
+                <div className="text-[11px] text-[#4C5B77]">{item.label}</div>
+                <div className="text-sm font-mono font-bold text-[#1B3054] mt-0.5">
                   {item.val.toLocaleString()}
                 </div>
               </div>
             ))}
           </div>
 
-          <div className="flex items-center justify-between pt-2 border-t border-slate-800 text-xs">
-            <span className="text-slate-400">*NADRA PKR 35/check placeholder; provisional envelope PKR 20k–30k/mo.</span>
-            <span className="text-base font-mono font-bold text-cyan-300">
+          <div className="flex items-center justify-between pt-2 border-t border-[#DCE2EC] text-xs">
+            <span className="text-[#4C5B77]">*NADRA PKR 35/check placeholder; provisional envelope PKR 20k–30k/mo.</span>
+            <span className="text-base font-mono font-bold text-[#1B3054]">
               Total: PKR {totalScenarioPkr.toLocaleString()}/mo
             </span>
           </div>
@@ -363,33 +368,33 @@ export function SuperAdminDashboard({ data, onRefresh, onToast }) {
 
       {/* Rule Builder + Provider Adapters */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-        <div className="lg:col-span-7 p-6 rounded-2xl bg-slate-900/80 border border-slate-800 space-y-4">
+        <div className="lg:col-span-7 p-6 rounded-2xl bg-white border border-[#DCE2EC] space-y-4">
           <div className="flex items-center justify-between">
-            <h3 className="text-sm font-semibold text-white">Workflow Rule Builder (Versioned &amp; Auditable)</h3>
-            <span className="text-[11px] text-slate-400">Click to pause/activate</span>
+            <h3 className="text-sm font-semibold text-[#1B3054]">Workflow Rule Builder (Versioned &amp; Auditable)</h3>
+            <span className="text-[11px] text-[#4C5B77]">Click to pause/activate</span>
           </div>
           <div className="space-y-2.5">
             {workflows.map((rule) => (
               <div
                 key={rule.id}
-                className="p-3.5 rounded-xl bg-slate-950/70 border border-slate-800 flex items-start justify-between gap-4"
+                className="p-3.5 rounded-xl bg-[#F7F9FC] border border-[#DCE2EC] flex items-start justify-between gap-4"
               >
                 <div className="space-y-1">
                   <div className="flex items-center gap-2">
-                    <span className="text-sm font-semibold text-white">{rule.name}</span>
-                    <span className="font-mono text-[10px] px-1.5 py-0.5 rounded bg-slate-800 text-slate-300">
+                    <span className="text-sm font-semibold text-[#1B3054]">{rule.name}</span>
+                    <span className="font-mono text-[10px] px-1.5 py-0.5 rounded bg-[#E2E8F0] text-[#4C5B77]">
                       {rule.version}
                     </span>
                   </div>
-                  <p className="text-xs text-sky-300">When: {rule.trigger_event}</p>
-                  <p className="text-xs text-slate-400">Action: {rule.action_summary}</p>
+                  <p className="text-xs text-[#1B3054]">When: {rule.trigger_event}</p>
+                  <p className="text-xs text-[#4C5B77]">Action: {rule.action_summary}</p>
                 </div>
                 <button
                   onClick={() => handleToggleRule(rule.id)}
                   className={`shrink-0 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold border transition ${
                     rule.is_active
-                      ? 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30 hover:bg-emerald-500/25'
-                      : 'bg-slate-800 text-slate-400 border-slate-700 hover:text-white'
+                      ? 'bg-emerald-500/15 text-emerald-700 border-emerald-500/30 hover:bg-emerald-500/25'
+                      : 'bg-[#E2E8F0] text-[#4C5B77] border-[#DCE2EC] hover:text-[#1B3054]'
                   }`}
                 >
                   {rule.is_active ? <PlayCircle className="w-3.5 h-3.5" /> : <PauseCircle className="w-3.5 h-3.5" />}
@@ -400,28 +405,28 @@ export function SuperAdminDashboard({ data, onRefresh, onToast }) {
           </div>
         </div>
 
-        <div className="lg:col-span-5 p-6 rounded-2xl bg-slate-900/80 border border-slate-800 space-y-4">
-          <h3 className="text-sm font-semibold text-white flex items-center gap-2">
-            <Cpu className="w-4 h-4 text-sky-400" />
+        <div className="lg:col-span-5 p-6 rounded-2xl bg-white border border-[#DCE2EC] space-y-4">
+          <h3 className="text-sm font-semibold text-[#1B3054] flex items-center gap-2">
+            <Cpu className="w-4 h-4 text-[#1B3054]" />
             Integration Adapters &amp; Release Gates
           </h3>
           <div className="space-y-2.5">
             {health?.adapters &&
               Object.entries(health.adapters).map(([key, info]) => (
-                <div key={key} className="p-3 rounded-xl bg-slate-950/70 border border-slate-800 flex items-center justify-between">
+                <div key={key} className="p-3 rounded-xl bg-[#F7F9FC] border border-[#DCE2EC] flex items-center justify-between">
                   <div>
-                    <div className="text-xs font-semibold uppercase text-white">{key}</div>
-                    <div className="text-[11px] text-slate-400">{info.mode}</div>
+                    <div className="text-xs font-semibold uppercase text-[#1B3054]">{key}</div>
+                    <div className="text-[11px] text-[#4C5B77]">{info.mode}</div>
                   </div>
-                  <span className="text-[11px] px-2.5 py-1 rounded-full bg-sky-500/10 text-sky-300 border border-sky-500/25">
+                  <span className="text-[11px] font-semibold px-2.5 py-1 rounded-full bg-[#E7BD5A]/20 text-[#1B3054] border border-[#E7BD5A]/60">
                     {info.status}
                   </span>
                 </div>
               ))}
           </div>
 
-          <div className="p-3.5 rounded-xl bg-slate-950/90 border border-slate-800 text-xs text-slate-400 flex gap-2">
-            <Lock className="w-4 h-4 text-sky-400 shrink-0 mt-0.5" />
+          <div className="p-3.5 rounded-xl bg-[#F7F9FC] border border-[#DCE2EC] text-xs text-[#4C5B77] flex gap-2">
+            <Lock className="w-4 h-4 text-[#1B3054] shrink-0 mt-0.5" />
             <span>
               Super Admin cannot forge official NADRA/BEOE verification or delete append-only audit logs.
             </span>
@@ -430,14 +435,14 @@ export function SuperAdminDashboard({ data, onRefresh, onToast }) {
       </div>
 
       {/* Immutable Audit Log */}
-      <div className="p-6 rounded-2xl bg-slate-900/80 border border-slate-800 space-y-3">
-        <h3 className="text-sm font-semibold text-white flex items-center gap-2">
-          <CheckCircle2 className="w-4 h-4 text-emerald-400" />
+      <div className="p-6 rounded-2xl bg-white border border-[#DCE2EC] space-y-3">
+        <h3 className="text-sm font-semibold text-[#1B3054] flex items-center gap-2">
+          <CheckCircle2 className="w-4 h-4 text-emerald-700" />
           Immutable Audit Trail (Recent Events)
         </h3>
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs">
-            <thead className="text-slate-400 border-b border-slate-800">
+            <thead className="text-[#4C5B77] border-b border-[#DCE2EC]">
               <tr>
                 <th className="py-2 pr-4">Actor</th>
                 <th className="py-2 pr-4">Action</th>
@@ -448,17 +453,17 @@ export function SuperAdminDashboard({ data, onRefresh, onToast }) {
             </thead>
             <tbody className="divide-y divide-slate-800/70">
               {audits.slice(0, 10).map((a) => (
-                <tr key={a.id} className="hover:bg-slate-800/30">
-                  <td className="py-2.5 pr-4 font-medium text-white">
-                    {a.actor_name} <span className="text-slate-500">({a.actor_role})</span>
+                <tr key={a.id} className="hover:bg-[#E2E8F0]/30">
+                  <td className="py-2.5 pr-4 font-medium text-[#1B3054]">
+                    {a.actor_name} <span className="text-[#4C5B77]">({a.actor_role})</span>
                   </td>
-                  <td className="py-2.5 pr-4 font-mono text-sky-300">{a.action}</td>
-                  <td className="py-2.5 pr-4 font-mono text-slate-300">{a.entity_id}</td>
+                  <td className="py-2.5 pr-4 font-mono text-[#1B3054]">{a.action}</td>
+                  <td className="py-2.5 pr-4 font-mono text-[#4C5B77]">{a.entity_id}</td>
                   <td className="py-2.5 pr-4">
-                    {a.old_state ? <span className="text-slate-500">{a.old_state} → </span> : null}
+                    {a.old_state ? <span className="text-[#4C5B77]">{a.old_state} → </span> : null}
                     <StatusBadge label={a.new_state || 'Logged'} />
                   </td>
-                  <td className="py-2.5 text-slate-400">{a.reason}</td>
+                  <td className="py-2.5 text-[#4C5B77]">{a.reason}</td>
                 </tr>
               ))}
             </tbody>
