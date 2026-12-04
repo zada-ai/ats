@@ -10,8 +10,8 @@ use App\Http\Requests\Api\V1\StoreDelegationRequest;
 use App\Models\Application;
 use App\Models\Delegation;
 use App\Models\Invitation;
-use App\Models\OutboxMessage;
 use App\Services\AuditLogger;
+use App\Services\Notifications\NotificationDispatcher;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
 
@@ -79,7 +79,7 @@ class DelegationController extends Controller
         return response()->json($delegation->load('demand'), 201);
     }
 
-    public function invite(InviteDelegationRequest $request, Delegation $delegation)
+    public function invite(InviteDelegationRequest $request, Delegation $delegation, NotificationDispatcher $dispatcher)
     {
         $this->authorize('invite', $delegation);
         $user = $request->user();
@@ -107,20 +107,14 @@ class DelegationController extends Controller
             'attendance_status' => 'Pending',
             'assessment_outcome' => 'Pending',
             'channel' => 'WhatsApp',
-            'delivered_at' => now(),
         ]);
 
-        OutboxMessage::create([
-            'event_id' => 'EVT-INV-'.strtoupper(Str::random(6)),
-            'channel' => 'WhatsApp',
-            'category' => 'utility',
-            'recipient_masked' => $inv->candidate->phone,
-            'template_name' => 'interview_invite_qr_'.$inv->candidate->language,
-            'payload_summary' => "QR pass {$token} for {$delegation->title} at {$validated['slot_time']} (No CNIC in QR)",
-            'status' => 'Delivered',
-            'cost_pkr' => 4.20,
-            'provider_ref' => 'wamid.'.Str::random(10),
-        ]);
+        $dispatcher->queueCandidateNotification(
+            $inv->candidate,
+            'interview_invite_qr_'.$inv->candidate->language,
+            "QR pass {$token} for {$delegation->title} at {$validated['slot_time']} (No CNIC in QR)",
+            'WhatsApp'
+        );
 
         AuditLogger::log(
             $user->name,
@@ -130,7 +124,7 @@ class DelegationController extends Controller
             $token,
             null,
             'Invited',
-            'WhatsApp utility template sent'
+            'Interview invitation queued via NotificationDispatcher'
         );
 
         return response()->json($inv->load('candidate'), 201);

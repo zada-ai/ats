@@ -6,11 +6,10 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Api\V1\ContactClientCvRequest;
 use App\Http\Requests\Api\V1\StoreClientCvRequest;
 use App\Models\ClientCvSubmission;
-use App\Models\OutboxMessage;
 use App\Services\AuditLogger;
+use App\Services\Notifications\NotificationDispatcher;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
-use Illuminate\Support\Str;
 
 class ClientCvController extends Controller
 {
@@ -96,7 +95,7 @@ class ClientCvController extends Controller
         return Storage::disk('local')->download($submission->file_path, $submission->file_name);
     }
 
-    public function contact(ContactClientCvRequest $request, ClientCvSubmission $submission)
+    public function contact(ContactClientCvRequest $request, ClientCvSubmission $submission, NotificationDispatcher $dispatcher)
     {
         $this->authorize('contact', $submission);
         $user = $request->user();
@@ -113,17 +112,18 @@ class ClientCvController extends Controller
             'contacted_at' => now(),
         ]);
 
-        OutboxMessage::create([
-            'event_id' => 'EVT-CV-'.strtoupper(Str::random(6)),
-            'channel' => $validated['contact_channel'] === 'Phone Call' ? 'WhatsApp' : $validated['contact_channel'],
-            'category' => 'utility',
-            'recipient_masked' => substr($submission->phone, 0, 7).'****'.substr($submission->phone, -3),
-            'template_name' => 'client_cv_response',
-            'payload_summary' => $validated['contact_message'],
-            'status' => 'Delivered',
-            'cost_pkr' => $validated['contact_channel'] === 'Email' ? 0.03 : 4.20,
-            'provider_ref' => 'msg.'.Str::random(10),
-        ]);
+        $recipientMasked = $validated['contact_channel'] === 'Email'
+            ? ($submission->email ? '***@'.(explode('@', $submission->email)[1] ?? 'example') : 'no-email')
+            : substr($submission->phone, 0, 7).'****'.substr($submission->phone, -3);
+
+        $dispatcher->queueDirectNotification(
+            $validated['contact_channel'],
+            $recipientMasked,
+            $submission->phone,
+            $submission->email,
+            'client_cv_response',
+            $validated['contact_message']
+        );
 
         AuditLogger::log(
             $user->name,

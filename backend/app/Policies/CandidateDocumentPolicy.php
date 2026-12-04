@@ -16,6 +16,10 @@ class CandidateDocumentPolicy
     public function view(User $user, CandidateDocument $document): bool
     {
         if ($user->hasPermissionTo('documents.viewAny')) {
+            if ($this->isScopedVerifier($user)) {
+                return (int) $document->assigned_verifier_id === (int) $user->id;
+            }
+
             return true;
         }
 
@@ -63,10 +67,19 @@ class CandidateDocumentPolicy
     public function download(User $user, CandidateDocument $document): bool
     {
         if ($user->hasPermissionTo('documents.downloadAny')) {
+            if ($this->isScopedVerifier($user)) {
+                return (int) $document->assigned_verifier_id === (int) $user->id;
+            }
+
             return true;
         }
 
         return $user->hasPermissionTo('documents.downloadOwn') && $this->ownsDocument($user, $document);
+    }
+
+    private function isScopedVerifier(User $user): bool
+    {
+        return $user->hasRole('Document Verifier') && ! $user->hasAnyRole(['Super Admin', 'Administrator']);
     }
 
     private function ownsDocument(User $user, CandidateDocument $document): bool

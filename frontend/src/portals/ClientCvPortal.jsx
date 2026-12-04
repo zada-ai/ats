@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { FileUp, Send, CheckCircle2, FileText, MessageSquare, PhoneCall, Mail, Clock } from 'lucide-react';
+import { FileUp, Send, FileText, MessageSquare, PhoneCall, Mail, Clock } from 'lucide-react';
 import { api } from '../api/client';
 import { StatusBadge } from '../components/Badges';
 

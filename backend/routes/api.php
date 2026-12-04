@@ -30,8 +30,11 @@ Route::prefix('v1')->group(function () {
         Route::get('/candidates', [CandidateController::class, 'index']);
         Route::post('/candidates', [CandidateController::class, 'store']);
         Route::get('/candidates/{candidate}', [CandidateController::class, 'show']);
+        Route::get('/candidates/{candidate}/documents/checklist', [CandidateController::class, 'documentChecklist']);
         Route::post('/candidates/{candidate}/documents', [CandidateController::class, 'uploadDocument']);
+        Route::get('/documents/{document}/versions', [CandidateController::class, 'documentVersions']);
         Route::get('/documents/{document}/download', [CandidateController::class, 'downloadDocument']);
+        Route::post('/documents/{document}/assign', [CandidateController::class, 'assignVerifier']);
         Route::patch('/documents/{document}/review', [CandidateController::class, 'reviewDocument']);
         Route::post('/candidates/{candidate}/nadra-check', [CandidateController::class, 'nadraCheck']);
 
