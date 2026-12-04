@@ -1,7 +1,8 @@
 import React, { useEffect, useState } from 'react';
 import {
   Search, FileCheck2, ShieldAlert, Sparkles, QrCode, Plane,
-  Receipt, MessageSquare, AlertTriangle, RotateCcw, UserCheck, Eye, CheckCircle2, PlusCircle
+  Receipt, MessageSquare, AlertTriangle, RotateCcw, UserCheck, Eye, CheckCircle2, PlusCircle,
+  Download, History, XCircle
 } from 'lucide-react';
 import { api } from '../api/client';
 import { QrPassSvg, StatusBadge } from '../components/Badges';
@@ -15,7 +16,11 @@ const SUB_TABS = [
   { id: 'finance', label: 'Finance & Outbox', icon: Receipt },
 ];
 
-export function RecruiterPortal({ onRefresh, onToast }) {
+export function RecruiterPortal({ user, onRefresh, onToast }) {
+  const canApproveDocs = Boolean(
+    user?.permissions?.includes('documents.approve') ||
+    ['Super Admin', 'Administrator', 'Document Verifier'].includes(user?.role)
+  );
   const [tab, setTab] = useState('candidates');
   const [candidates, setCandidates] = useState([]);
   const [selectedCand, setSelectedCand] = useState(null);
@@ -35,6 +40,11 @@ export function RecruiterPortal({ onRefresh, onToast }) {
   const [outbox, setOutbox] = useState([]);
 
   const [showTxnForm, setShowTxnForm] = useState(false);
+  const [versionsMap, setVersionsMap] = useState({});
+  const [rejectTarget, setRejectTarget] = useState(null);
+  const [rejectReason, setRejectReason] = useState('');
+  const [correctionTarget, setCorrectionTarget] = useState(null);
+  const [correctionNotes, setCorrectionNotes] = useState('');
   const [txnForm, setTxnForm] = useState({
     type: 'Receipt',
     category: 'Authorized Protector & Processing Fee',
@@ -101,15 +111,37 @@ export function RecruiterPortal({ onRefresh, onToast }) {
     }
   }
 
-  async function handleReviewDoc(docId, status) {
+  async function handleReviewDoc(docId, status, extra = {}) {
     try {
       await api.reviewDocument(docId, {
         verification_status: status,
-        notes: status === 'Staff reviewed' ? 'Verified legible against candidate profile.' : 'Flagged for candidate re-upload.',
+        notes: extra.notes ?? (status === 'Staff reviewed' ? 'Verified legible against candidate profile.' : undefined),
+        rejection_reason: extra.rejection_reason,
       });
       onToast(`Document marked "${status}" (Audit logged).`, 'success');
+      setRejectTarget(null);
+      setRejectReason('');
+      setCorrectionTarget(null);
+      setCorrectionNotes('');
       await loadAll();
       onRefresh();
+    } catch (err) {
+      onToast(err.message, 'error');
+    }
+  }
+
+  async function handleToggleVersions(docId) {
+    if (versionsMap[docId]) {
+      setVersionsMap((prev) => {
+        const copy = { ...prev };
+        delete copy[docId];
+        return copy;
+      });
+      return;
+    }
+    try {
+      const list = await api.documentVersions(docId);
+      setVersionsMap((prev) => ({ ...prev, [docId]: list }));
     } catch (err) {
       onToast(err.message, 'error');
     }
@@ -353,23 +385,46 @@ export function RecruiterPortal({ onRefresh, onToast }) {
                       <div className="flex items-center justify-between flex-wrap gap-2">
                         <div>
                           <span className="text-sm font-semibold text-[#1B3054]">{doc.doc_type}</span>
-                          <span className="ml-2 text-xs text-[#4C5B77] font-mono">{doc.file_name}</span>
+                          <span className="ml-2 text-xs text-[#4C5B77] font-semibold">v{doc.version || 1}</span>
+                          <span className="ml-2 text-xs text-[#4C5B77]">{doc.file_name}</span>
                         </div>
-                        <div className="flex items-center gap-2">
-                          <span className="text-[11px] font-mono text-[#1B3054]">OCR {doc.ocr_confidence}%</span>
+                        <div className="flex items-center gap-2 flex-wrap">
+                          <span className="text-[11px] text-[#1B3054] font-medium">OCR {doc.ocr_confidence}%</span>
+                          {doc.expiry_date && (
+                            <span className="text-[11px] text-[#4C5B77]">Exp: {String(doc.expiry_date).slice(0, 10)}</span>
+                          )}
                           <StatusBadge label={doc.verification_status} />
                         </div>
                       </div>
+
+                      {doc.mrz_data && (
+                        <div className="p-2.5 rounded-lg bg-[#E7BD5A]/15 border border-[#E7BD5A]/50 text-[11px] text-[#1B3054] flex flex-wrap gap-3">
+                          <span><strong>MRZ:</strong> {doc.mrz_data.format} ({doc.mrz_data.issuing_country})</span>
+                          <span><strong>Passport:</strong> {doc.mrz_data.passport_number_masked}</span>
+                          <span><strong>Check Digits:</strong> {doc.mrz_data.all_checks_valid ? 'Valid' : 'Failed'}</span>
+                          {doc.mrz_data.cross_check && (
+                            <span><strong>Profile Match:</strong> {doc.mrz_data.cross_check.name_matches_profile ? 'Matched' : 'Mismatch'}</span>
+                          )}
+                        </div>
+                      )}
 
                       {doc.extracted_fields && (
                         <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 text-[11px] bg-white p-2.5 rounded-lg border border-[#DCE2EC]">
                           {Object.entries(doc.extracted_fields).map(([k, v]) => (
                             <div key={k}>
                               <span className="text-[#4C5B77] block">{k}</span>
-                              <span className="text-[#1B3054] font-mono">{String(v)}</span>
+                              <span className="text-[#1B3054] font-medium break-words">
+                                {typeof v === 'object' && v !== null ? JSON.stringify(v) : String(v)}
+                              </span>
                             </div>
                           ))}
                         </div>
+                      )}
+
+                      {doc.rejection_reason && (
+                        <p className="text-xs text-rose-700 font-medium flex items-center gap-1.5">
+                          <XCircle className="w-3.5 h-3.5" /> Rejection Reason: {doc.rejection_reason}
+                        </p>
                       )}
 
                       {doc.notes && (
@@ -378,25 +433,116 @@ export function RecruiterPortal({ onRefresh, onToast }) {
                         </p>
                       )}
 
-                      <div className="flex items-center justify-between pt-1">
-                        <span className="text-[11px] text-[#4C5B77]">
-                          Staff review does not forge official issuer verification.
-                        </span>
-                        <div className="flex gap-2">
+                      <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+                        <div className="flex items-center gap-2">
+                          <button
+                            type="button"
+                            onClick={() => api.downloadCandidateDocument(doc.id, doc.file_name).catch((e) => onToast(e.message, 'error'))}
+                            className="px-2.5 py-1 rounded-lg bg-white hover:bg-[#F7F9FC] text-[#1B3054] border border-[#DCE2EC] text-xs font-semibold inline-flex items-center gap-1"
+                          >
+                            <Download className="w-3 h-3" /> Preview / Download
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => handleToggleVersions(doc.id)}
+                            className="px-2.5 py-1 rounded-lg bg-white hover:bg-[#F7F9FC] text-[#4C5B77] border border-[#DCE2EC] text-xs font-semibold inline-flex items-center gap-1"
+                          >
+                            <History className="w-3 h-3" /> {versionsMap[doc.id] ? 'Hide Versions' : 'Versions'}
+                          </button>
+                        </div>
+                        <div className="flex flex-wrap gap-1.5">
+                          {canApproveDocs && (
+                            <button
+                              onClick={() => handleReviewDoc(doc.id, 'Officially verified')}
+                              className="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold transition"
+                            >
+                              Approve
+                            </button>
+                          )}
                           <button
                             onClick={() => handleReviewDoc(doc.id, 'Staff reviewed')}
                             className="px-2.5 py-1 rounded-lg bg-[#1B3054]/8 hover:bg-[#1B3054]/15 text-[#1B3054] border border-[#DCE2EC] text-xs font-medium transition"
                           >
-                            Mark Staff Reviewed
+                            Staff Reviewed
                           </button>
                           <button
-                            onClick={() => handleReviewDoc(doc.id, 'Needs correction')}
-                            className="px-2.5 py-1 rounded-lg bg-orange-600/20 hover:bg-orange-600/30 text-amber-700 border border-orange-500/30 text-xs font-medium"
+                            onClick={() => {
+                              setCorrectionTarget(doc);
+                              setCorrectionNotes(doc.notes || '');
+                            }}
+                            className="px-2.5 py-1 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 text-xs font-medium"
                           >
                             Request Correction
                           </button>
+                          {canApproveDocs && (
+                            <button
+                              onClick={() => {
+                                setRejectTarget(doc);
+                                setRejectReason('');
+                              }}
+                              className="px-2.5 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-medium"
+                            >
+                              Reject
+                            </button>
+                          )}
                         </div>
                       </div>
+
+                      {correctionTarget?.id === doc.id && (
+                        <div className="p-3 rounded-xl bg-white border border-amber-200 space-y-2">
+                          <input
+                            value={correctionNotes}
+                            onChange={(e) => setCorrectionNotes(e.target.value)}
+                            placeholder="Explain what needs to be corrected..."
+                            className="w-full brand-input px-3 py-1.5 text-xs"
+                          />
+                          <div className="flex gap-2 justify-end">
+                            <button type="button" onClick={() => setCorrectionTarget(null)} className="px-2.5 py-1 text-xs text-[#4C5B77]">Cancel</button>
+                            <button
+                              type="button"
+                              onClick={() => handleReviewDoc(doc.id, 'Needs correction', { notes: correctionNotes || 'Please upload a clearer copy.' })}
+                              className="px-3 py-1 rounded-lg bg-amber-600 text-white text-xs font-semibold"
+                            >
+                              Send Correction Request
+                            </button>
+                          </div>
+                        </div>
+                      )}
+
+                      {rejectTarget?.id === doc.id && (
+                        <div className="p-3 rounded-xl bg-white border border-rose-200 space-y-2">
+                          <input
+                            value={rejectReason}
+                            onChange={(e) => setRejectReason(e.target.value)}
+                            placeholder="Mandatory rejection reason..."
+                            className="w-full brand-input px-3 py-1.5 text-xs"
+                          />
+                          <div className="flex gap-2 justify-end">
+                            <button type="button" onClick={() => setRejectTarget(null)} className="px-2.5 py-1 text-xs text-[#4C5B77]">Cancel</button>
+                            <button
+                              type="button"
+                              onClick={() => handleReviewDoc(doc.id, 'Rejected', { rejection_reason: rejectReason })}
+                              className="px-3 py-1 rounded-lg bg-rose-600 text-white text-xs font-semibold"
+                            >
+                              Confirm Reject
+                            </button>
+                          </div>
+                        </div>
+                      )}
+
+                      {versionsMap[doc.id] && (
+                        <div className="p-2.5 rounded-xl bg-white border border-[#DCE2EC] space-y-1.5">
+                          <div className="text-[11px] font-bold text-[#1B3054]">Version History ({versionsMap[doc.id].length})</div>
+                          {versionsMap[doc.id].map((ver) => (
+                            <div key={ver.id} className="flex items-center justify-between text-[11px] text-[#4C5B77] border-t border-[#DCE2EC]/60 pt-1">
+                              <span>
+                                <strong>v{ver.version}</strong> • {ver.file_name} {ver.is_current ? '(Current)' : '(Archived)'}
+                              </span>
+                              <StatusBadge label={ver.verification_status} />
+                            </div>
+                          ))}
+                        </div>
+                      )}
                     </div>
                   ))}
                 </div>

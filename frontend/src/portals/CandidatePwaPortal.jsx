@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Smartphone, Upload, CheckCircle2, Globe, ShieldCheck, CalendarCheck2 } from 'lucide-react';
+import { Smartphone, Upload, CheckCircle2, Globe, ShieldCheck, CalendarCheck2, Download, History, AlertTriangle } from 'lucide-react';
 import { api } from '../api/client';
 import { QrPassSvg, StatusBadge } from '../components/Badges';
 
@@ -9,7 +9,11 @@ export function CandidatePwaPortal({ user, onRefresh, onToast }) {
   const [activeCand, setActiveCand] = useState(null);
   const [delegations, setDelegations] = useState([]);
   const [docFile, setDocFile] = useState(null);
-  const [docType, setDocType] = useState('Police Clearance');
+  const [docType, setDocType] = useState('CNIC Front');
+  const [docExpiry, setDocExpiry] = useState('');
+  const [docMetaTitle, setDocMetaTitle] = useState('');
+  const [docMetaOrg, setDocMetaOrg] = useState('');
+  const [checklist, setChecklist] = useState([]);
   const isCandidateRole = user?.role === 'Candidate';
 
   const [form, setForm] = useState({
@@ -39,6 +43,13 @@ export function CandidatePwaPortal({ user, onRefresh, onToast }) {
     load();
   }, []);
 
+  useEffect(() => {
+    if (!activeCand?.id) return;
+    api.documentChecklist(activeCand.id)
+      .then((res) => setChecklist(res.checklist || []))
+      .catch(() => setChecklist([]));
+  }, [activeCand?.id, activeCand?.documents?.length]);
+
   async function handleRegister(e) {
     e.preventDefault();
     try {
@@ -62,28 +73,20 @@ export function CandidatePwaPortal({ user, onRefresh, onToast }) {
       const fd = new FormData();
       fd.append('doc_type', docType);
       fd.append('document_file', docFile);
+      if (docExpiry) fd.append('expiry_date', docExpiry);
+      if (docType === 'Educational Certificate') {
+        if (docMetaTitle) fd.append('metadata[degree_title]', docMetaTitle);
+        if (docMetaOrg) fd.append('metadata[institution]', docMetaOrg);
+      } else if (docType === 'Experience Certificate') {
+        if (docMetaTitle) fd.append('metadata[role_title]', docMetaTitle);
+        if (docMetaOrg) fd.append('metadata[employer_name]', docMetaOrg);
+      }
       await api.uploadCandidateDocument(activeCand.id, fd);
-      onToast('Document uploaded securely to private storage.', 'success');
+      onToast(`${docType} uploaded securely. Queued for OCR & verification.`, 'success');
       setDocFile(null);
-      await load();
-      onRefresh();
-    } catch (err) {
-      onToast(err.message, 'error');
-    }
-  }
-
-  async function handleSimulateUpload(blur = false) {
-    if (!activeCand) return;
-    try {
-      await api.uploadDocument(activeCand.id, {
-        doc_type: 'Police Clearance',
-        file_name: blur ? 'police_blur_cam.jpg' : 'police_clearance_rwp.pdf',
-        simulate_blur: blur,
-      });
-      onToast(
-        blur ? 'AT-02 Quality Gate: Blurry upload flagged "Needs correction".' : 'OCR Extracted cleanly (95%+ confidence).',
-        blur ? 'error' : 'success'
-      );
+      setDocExpiry('');
+      setDocMetaTitle('');
+      setDocMetaOrg('');
       await load();
       onRefresh();
     } catch (err) {
@@ -169,11 +172,11 @@ export function CandidatePwaPortal({ user, onRefresh, onToast }) {
                   </div>
                 </div>
 
-                {/* Real Private Document Upload + Non-Prod Simulation */}
+                {/* Document Checklist, Real Upload & Expiry Alerts */}
                 <div className="p-3.5 rounded-2xl bg-[#F7F9FC] border border-[#DCE2EC] space-y-2.5">
                   <div className="text-xs font-semibold text-[#1B3054] flex items-center gap-1.5">
                     <Upload className="w-3.5 h-3.5 text-[#1B3054]" />
-                    Mobile Document Upload (OCR)
+                    Document Checklist &amp; Private Upload
                   </div>
                   <form onSubmit={handleRealUpload} className="space-y-2">
                     <div className="flex gap-2">
@@ -182,48 +185,96 @@ export function CandidatePwaPortal({ user, onRefresh, onToast }) {
                         onChange={(e) => setDocType(e.target.value)}
                         className="brand-select px-2.5 py-1.5 text-[11px] flex-1"
                       >
-                        <option>Police Clearance</option>
+                        <option>CNIC Front</option>
+                        <option>CNIC Back</option>
                         <option>Passport</option>
-                        <option>CNIC Front/Back</option>
-                        <option>Trade Certificate</option>
+                        <option>Educational Certificate</option>
+                        <option>Experience Certificate</option>
+                        <option>Police Clearance</option>
                       </select>
                       <button
                         type="submit"
                         className="py-1.5 px-3 rounded-xl bg-[#1B3054] hover:bg-[#13233E] text-white text-[11px] font-semibold shrink-0"
                       >
-                        Upload File
+                        Upload
                       </button>
                     </div>
-                    <input
-                      type="file"
-                      accept=".pdf,.jpg,.jpeg,.png"
-                      onChange={(e) => setDocFile(e.target.files?.[0] || null)}
-                      className="w-full text-[11px] text-[#4C5B77] file:mr-2 file:py-1 file:px-2.5 file:rounded-lg file:border-0 file:bg-[#1B3054]/10 file:text-[#1B3054] file:font-semibold"
-                    />
+                    <div className="grid grid-cols-2 gap-2">
+                      <input
+                        type="file"
+                        accept=".pdf,.jpg,.jpeg,.png"
+                        onChange={(e) => setDocFile(e.target.files?.[0] || null)}
+                        className="col-span-2 w-full text-[11px] text-[#4C5B77] file:mr-2 file:py-1 file:px-2.5 file:rounded-lg file:border-0 file:bg-[#1B3054]/10 file:text-[#1B3054] file:font-semibold"
+                      />
+                      <input
+                        type="date"
+                        value={docExpiry}
+                        onChange={(e) => setDocExpiry(e.target.value)}
+                        title="Expiry Date (Optional)"
+                        className="col-span-2 brand-input px-2.5 py-1 text-[11px]"
+                      />
+                      {(docType === 'Educational Certificate' || docType === 'Experience Certificate') && (
+                        <>
+                          <input
+                            value={docMetaTitle}
+                            onChange={(e) => setDocMetaTitle(e.target.value)}
+                            placeholder={docType === 'Educational Certificate' ? 'Degree / Diploma Title' : 'Role / Trade Title'}
+                            className="brand-input px-2.5 py-1 text-[11px]"
+                          />
+                          <input
+                            value={docMetaOrg}
+                            onChange={(e) => setDocMetaOrg(e.target.value)}
+                            placeholder={docType === 'Educational Certificate' ? 'Institution' : 'Employer Name'}
+                            className="brand-input px-2.5 py-1 text-[11px]"
+                          />
+                        </>
+                      )}
+                    </div>
                   </form>
-                  {!import.meta.env.PROD && (
-                    <div className="grid grid-cols-2 gap-2 pt-1 border-t border-[#DCE2EC]">
-                      <button
-                        type="button"
-                        onClick={() => handleSimulateUpload(false)}
-                        className="py-1.5 px-2 rounded-xl bg-[#1B3054]/10 hover:bg-[#1B3054]/15 text-[#1B3054] text-[10px] font-semibold"
-                      >
-                        Demo: Clean OCR
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => handleSimulateUpload(true)}
-                        className="py-1.5 px-2 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 text-[10px] font-semibold"
-                      >
-                        Demo: Blurry Photo
-                      </button>
-                    </div>
-                  )}
-                  <div className="space-y-1.5">
-                    {(activeCand.documents || []).map((doc) => (
-                      <div key={doc.id} className="flex items-center justify-between text-[11px] bg-white px-2.5 py-1.5 rounded-lg">
-                        <span className="text-[#1B3054] truncate">{doc.doc_type}</span>
-                        <StatusBadge label={doc.verification_status} />
+
+                  {/* 6-Slot Checklist */}
+                  <div className="space-y-1.5 pt-1">
+                    {checklist.map((slot) => (
+                      <div key={slot.doc_type} className="bg-white px-2.5 py-2 rounded-xl border border-[#DCE2EC] space-y-1">
+                        <div className="flex items-center justify-between gap-1.5 text-[11px]">
+                          <div className="flex items-center gap-1.5 min-w-0">
+                            <span className="font-semibold text-[#1B3054] truncate">{slot.doc_type}</span>
+                            {slot.required && <span className="text-[9px] px-1.5 py-0.2 rounded bg-[#E7BD5A]/25 text-[#1B3054] font-bold">REQ</span>}
+                            {slot.version_count > 1 && <span className="text-[9px] text-[#4C5B77] font-semibold">v{slot.version_count}</span>}
+                          </div>
+                          {slot.document ? (
+                            <StatusBadge label={slot.document.verification_status} />
+                          ) : (
+                            <span className="text-[10px] text-[#4C5B77]">Not uploaded</span>
+                          )}
+                        </div>
+                        {slot.expiry_alert && !['none', 'valid'].includes(slot.expiry_alert) && (
+                          <div className="text-[10px] text-amber-800 flex items-center gap-1 font-medium">
+                            <AlertTriangle className="w-3 h-3 text-amber-600" />
+                            {slot.expiry_alert === 'expired' ? 'Document Expired — Re-upload required' : `Expiring soon (${slot.expiry_alert.replace('expiring_', '<= ')} days)`}
+                          </div>
+                        )}
+                        {slot.document?.rejection_reason && (
+                          <div className="text-[10px] text-rose-700 font-medium">Rejected: {slot.document.rejection_reason}</div>
+                        )}
+                        {slot.document && (
+                          <div className="flex items-center justify-between text-[10px] text-[#4C5B77]">
+                            <button
+                              type="button"
+                              onClick={() => setDocType(slot.doc_type)}
+                              className="text-[#1B3054] font-semibold hover:underline inline-flex items-center gap-1"
+                            >
+                              <History className="w-3 h-3" /> Re-upload New Version
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => api.downloadCandidateDocument(slot.document.id, slot.document.file_name).catch((e) => onToast(e.message, 'error'))}
+                              className="text-[#1B3054] font-semibold hover:underline inline-flex items-center gap-1"
+                            >
+                              <Download className="w-3 h-3" /> Download
+                            </button>
+                          </div>
+                        )}
                       </div>
                     ))}
                   </div>

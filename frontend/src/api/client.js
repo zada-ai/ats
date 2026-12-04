@@ -83,6 +83,37 @@ export const api = {
   createCandidate: (body) => request('/candidates', { method: 'POST', body: JSON.stringify(body) }),
   uploadDocument: (candidateId, body) =>
     request(`/candidates/${candidateId}/documents`, { method: 'POST', body: JSON.stringify(body) }),
+  documentChecklist: (candidateId) =>
+    request(`/candidates/${candidateId}/documents/checklist`),
+  documentVersions: (documentId) =>
+    request(`/documents/${documentId}/versions`),
+  assignDocumentVerifier: (documentId, assigned_verifier_id) =>
+    request(`/documents/${documentId}/assign`, {
+      method: 'POST',
+      body: JSON.stringify({ assigned_verifier_id }),
+    }),
+  downloadCandidateDocument: async (documentId, fileName = 'candidate-document') => {
+    const res = await fetch(`${BASE}/documents/${documentId}/download`, {
+      credentials: 'include',
+    });
+    if (res.status === 401) {
+      window.dispatchEvent(new CustomEvent('fr:unauthorized'));
+      throw new Error('Session expired. Please sign in again.');
+    }
+    if (!res.ok) {
+      const data = await res.json().catch(() => ({}));
+      throw new Error(data.message || `Download failed (${res.status})`);
+    }
+    const blob = await res.blob();
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = fileName;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(url);
+  },
   uploadCandidateDocument: async (candidateId, formData) => {
     if (!getXsrfToken()) await ensureCsrfCookie();
     const xsrf = getXsrfToken();
