@@ -3,7 +3,7 @@ import {
   ShieldCheck, Users, Smartphone, Building2, Bot, Sparkles, RefreshCw,
   CheckCircle2, AlertCircle, FileUp, LogOut, Menu, X
 } from 'lucide-react';
-import { api, getStoredToken, setStoredToken } from './api/client';
+import { api, setStoredToken } from './api/client';
 import { SuperAdminDashboard } from './portals/SuperAdminDashboard';
 import { RecruiterPortal } from './portals/RecruiterPortal';
 import { CandidatePwaPortal } from './portals/CandidatePwaPortal';
@@ -307,7 +307,7 @@ export default function App() {
             <SuperAdminDashboard data={dashboard} onRefresh={refreshDashboard} onToast={showToast} />
           )}
           {portal === 'recruiter' && (
-            <RecruiterPortal onRefresh={refreshDashboard} onToast={showToast} />
+            <RecruiterPortal user={user} onRefresh={refreshDashboard} onToast={showToast} />
           )}
           {portal === 'candidate' && (
             <CandidatePwaPortal user={user} onRefresh={refreshDashboard} onToast={showToast} />

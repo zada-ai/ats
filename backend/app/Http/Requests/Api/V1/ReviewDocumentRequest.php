@@ -14,7 +14,8 @@ class ReviewDocumentRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'verification_status' => 'required|in:Staff reviewed,Officially verified,Needs correction,Mismatch,Expired',
+            'verification_status' => 'required|in:Staff reviewed,Officially verified,Needs correction,Rejected,Mismatch,Expired',
+            'rejection_reason' => 'required_if:verification_status,Rejected|nullable|string|max:500',
             'notes' => 'nullable|string|max:500',
         ];
     }

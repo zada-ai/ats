@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import {
   Briefcase, MapPin, ShieldCheck, FileUp, Send,
-  CheckCircle2, LogIn, ArrowUpRight, FileText, Building2, Clock, Check
+  CheckCircle2, LogIn, ArrowUpRight, FileText, Building2, Check
 } from 'lucide-react';
 import { api } from '../api/client';
 import { BrandLogo } from './BrandLogo';

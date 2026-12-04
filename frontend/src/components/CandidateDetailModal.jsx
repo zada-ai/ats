@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { X, ShieldCheck, FileText, Briefcase, MapPin, Phone, Mail, Award } from 'lucide-react';
+import { X, ShieldCheck, FileText, Briefcase, MapPin, Phone, Mail, Award, Download } from 'lucide-react';
 import { api } from '../api/client';
 import { StatusBadge } from './Badges';
 
@@ -111,12 +111,27 @@ export function CandidateDetailModal({ candidateId, onClose }) {
                 {(cand.documents || []).map((doc) => (
                   <div key={doc.id} className="p-3.5 rounded-xl bg-white border border-[#DCE2EC] space-y-1.5">
                     <div className="flex items-center justify-between gap-2">
-                      <span className="text-xs font-semibold text-[#1B3054]">{doc.doc_type}</span>
+                      <span className="text-xs font-semibold text-[#1B3054]">
+                        {doc.doc_type} <span className="text-[10px] text-[#4C5B77]">(v{doc.version || 1})</span>
+                      </span>
                       <StatusBadge label={doc.verification_status} />
                     </div>
-                    <div className="text-[11px] text-[#4C5B77] truncate">
-                      {doc.file_name} • OCR {doc.ocr_confidence}%
+                    <div className="flex items-center justify-between gap-2 text-[11px] text-[#4C5B77]">
+                      <span className="truncate">{doc.file_name} • OCR {doc.ocr_confidence}%</span>
+                      <button
+                        type="button"
+                        onClick={() => api.downloadCandidateDocument(doc.id, doc.file_name).catch(() => {})}
+                        className="inline-flex items-center gap-1 text-[#1B3054] font-semibold hover:underline shrink-0"
+                      >
+                        <Download className="w-3 h-3" /> Download
+                      </button>
                     </div>
+                    {doc.expiry_date && (
+                      <div className="text-[10px] text-[#4C5B77]">Expires: {String(doc.expiry_date).slice(0, 10)}</div>
+                    )}
+                    {doc.rejection_reason && (
+                      <div className="text-[10px] text-rose-700 font-medium">Rejected: {doc.rejection_reason}</div>
+                    )}
                   </div>
                 ))}
               </div>
