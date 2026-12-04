@@ -21,6 +21,9 @@ use App\Policies\DemandPolicy;
 use App\Policies\EmployerPolicy;
 use App\Policies\FinanceTransactionPolicy;
 use App\Policies\ProcessingCasePolicy;
+use App\Services\Ocr\LocalTesseractOcrService;
+use App\Services\Ocr\NullOcrFallbackService;
+use App\Services\Ocr\OcrExtractorInterface;
 use App\Support\CnicHasher;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
@@ -32,7 +35,16 @@ class AppServiceProvider extends ServiceProvider
 {
     public function register(): void
     {
-        //
+        $this->app->bind(OcrExtractorInterface::class, function () {
+            if (config('ats.ocr.driver') === 'tesseract') {
+                $service = new LocalTesseractOcrService;
+                if ($service->isAvailable()) {
+                    return $service;
+                }
+            }
+
+            return new NullOcrFallbackService;
+        });
     }
 
     public function boot(): void

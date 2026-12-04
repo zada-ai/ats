@@ -3,27 +3,49 @@
 namespace App\Http\Controllers\Api\V1;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Api\V1\AssignVerifierRequest;
 use App\Http\Requests\Api\V1\NadraCheckRequest;
 use App\Http\Requests\Api\V1\ReviewDocumentRequest;
 use App\Http\Requests\Api\V1\StoreCandidateRequest;
 use App\Http\Requests\Api\V1\UploadCandidateDocumentRequest;
+use App\Jobs\ProcessDocumentOcrJob;
 use App\Models\Candidate;
 use App\Models\CandidateDocument;
-use App\Models\OutboxMessage;
+use App\Models\DocumentVerificationLog;
 use App\Services\AuditLogger;
+use App\Services\Notifications\NotificationDispatcher;
 use App\Support\CnicHasher;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 
 class CandidateController extends Controller
 {
+    public const CHECKLIST_TYPES = [
+        ['doc_type' => 'CNIC Front', 'required' => true],
+        ['doc_type' => 'CNIC Back', 'required' => true],
+        ['doc_type' => 'Passport', 'required' => true],
+        ['doc_type' => 'Educational Certificate', 'required' => false],
+        ['doc_type' => 'Experience Certificate', 'required' => false],
+        ['doc_type' => 'Police Clearance', 'required' => true],
+    ];
+
     public function index(Request $request)
     {
         $this->authorize('viewAny', Candidate::class);
         $user = $request->user();
+        $isScopedVerifier = $this->isScopedVerifier($user);
 
-        $query = Candidate::with(['documents', 'applications.demand']);
+        $query = Candidate::with([
+            'documents' => function ($q) use ($isScopedVerifier, $user) {
+                $q->where('is_current', true);
+                if ($isScopedVerifier) {
+                    $q->where('assigned_verifier_id', $user->id);
+                }
+            },
+            'applications.demand',
+        ]);
 
         if ($user->hasRole('Candidate')) {
             $query->where('user_id', $user->id)
@@ -59,7 +81,7 @@ class CandidateController extends Controller
         return response()->json($query->latest()->get());
     }
 
-    public function store(StoreCandidateRequest $request)
+    public function store(StoreCandidateRequest $request, NotificationDispatcher $dispatcher)
     {
         $this->authorize('create', Candidate::class);
         $user = $request->user();
@@ -106,17 +128,11 @@ class CandidateController extends Controller
             'cv_summary' => $isCandidateSelf ? 'Self-registered via Candidate Mobile PWA.' : 'Registered by staff.',
         ]);
 
-        OutboxMessage::create([
-            'event_id' => 'EVT-REG-'.strtoupper(Str::random(6)),
-            'channel' => $candidate->whatsapp_opt_in ? 'WhatsApp' : 'Email',
-            'category' => 'utility',
-            'recipient_masked' => $candidate->phone,
-            'template_name' => 'registration_receipt_'.$candidate->language,
-            'payload_summary' => "Registration confirmed ({$candidate->candidate_code}). CNIC masked.",
-            'status' => 'Delivered',
-            'cost_pkr' => $candidate->whatsapp_opt_in ? 4.20 : 0.03,
-            'provider_ref' => 'wamid.'.Str::random(10),
-        ]);
+        $dispatcher->queueCandidateNotification(
+            $candidate,
+            'registration_receipt_'.$candidate->language,
+            "Registration confirmed ({$candidate->candidate_code}). CNIC masked."
+        );
 
         AuditLogger::log(
             $user->name,
@@ -132,11 +148,85 @@ class CandidateController extends Controller
         return response()->json($candidate->load(['documents', 'applications']), 201);
     }
 
-    public function show(Candidate $candidate)
+    public function show(Request $request, Candidate $candidate)
     {
         $this->authorize('view', $candidate);
+        $user = $request->user();
+        $isScopedVerifier = $this->isScopedVerifier($user);
 
-        return response()->json($candidate->load(['documents', 'applications.demand.employer', 'invitations.delegation']));
+        return response()->json($candidate->load([
+            'documents' => function ($q) use ($isScopedVerifier, $user) {
+                $q->where('is_current', true)->with('verificationLogs');
+                if ($isScopedVerifier) {
+                    $q->where('assigned_verifier_id', $user->id);
+                }
+            },
+            'applications.demand.employer',
+            'invitations.delegation',
+        ]));
+    }
+
+    public function documentChecklist(Request $request, Candidate $candidate)
+    {
+        $this->authorize('view', $candidate);
+        $user = $request->user();
+
+        $docsQuery = $candidate->documents()->orderByDesc('version');
+        if ($this->isScopedVerifier($user)) {
+            $docsQuery->where('assigned_verifier_id', $user->id);
+        }
+        $docs = $docsQuery->get();
+        $today = now()->startOfDay();
+
+        $checklist = collect(self::CHECKLIST_TYPES)->map(function (array $slot) use ($docs, $today) {
+            $matching = $docs->where('doc_type', $slot['doc_type']);
+            $current = $matching->firstWhere('is_current', true) ?? $matching->first();
+
+            $expiryAlert = 'none';
+            if ($current?->expiry_date) {
+                $days = (int) $today->diffInDays($current->expiry_date, false);
+                if ($days < 0) {
+                    $expiryAlert = 'expired';
+                } elseif ($days <= 30) {
+                    $expiryAlert = 'expiring_30';
+                } elseif ($days <= 60) {
+                    $expiryAlert = 'expiring_60';
+                } elseif ($days <= 90) {
+                    $expiryAlert = 'expiring_90';
+                } else {
+                    $expiryAlert = 'valid';
+                }
+            }
+
+            return [
+                'doc_type' => $slot['doc_type'],
+                'required' => $slot['required'],
+                'uploaded' => $current !== null,
+                'version_count' => $matching->count(),
+                'expiry_alert' => $expiryAlert,
+                'document' => $current,
+            ];
+        });
+
+        return response()->json([
+            'candidate_id' => $candidate->id,
+            'checklist' => $checklist->values(),
+            'all_current_documents' => $docs->where('is_current', true)->values(),
+        ]);
+    }
+
+    public function documentVersions(CandidateDocument $document)
+    {
+        $this->authorize('view', $document);
+
+        $rootId = $document->parent_document_id ?? $document->id;
+
+        $versions = CandidateDocument::with('verificationLogs')
+            ->where(fn ($q) => $q->where('id', $rootId)->orWhere('parent_document_id', $rootId))
+            ->orderByDesc('version')
+            ->get();
+
+        return response()->json($versions);
     }
 
     public function uploadDocument(UploadCandidateDocumentRequest $request, Candidate $candidate)
@@ -146,53 +236,92 @@ class CandidateController extends Controller
         $validated = $request->validated();
 
         $filePath = null;
-        $fileName = $validated['file_name'] ?? 'document.pdf';
-        $fileHash = hash('sha256', $fileName.now()->timestamp);
+        $safeFileName = preg_replace('/[^A-Za-z0-9._-]/', '_', (string) ($validated['file_name'] ?? 'document.pdf'));
+        $fileHash = hash('sha256', $safeFileName.now()->timestamp);
+        $mimeType = null;
+        $fileSizeKb = null;
+        $hasRealFile = $request->hasFile('document_file');
 
-        if ($request->hasFile('document_file')) {
+        if ($hasRealFile) {
             $file = $request->file('document_file');
+            $detectedMime = (string) $file->getMimeType();
+            if (! in_array($detectedMime, ['application/pdf', 'image/jpeg', 'image/png'], true)) {
+                return response()->json(['message' => 'Invalid file MIME content.'], 422);
+            }
+
+            $safeFileName = preg_replace('/[^A-Za-z0-9._-]/', '_', $file->getClientOriginalName());
             $filePath = $file->store('candidate_documents/'.$candidate->id, 'local');
-            $fileName = $file->getClientOriginalName();
             $fileHash = hash_file('sha256', $file->getRealPath());
+            $mimeType = $detectedMime;
+            $fileSizeKb = max(1, (int) round($file->getSize() / 1024));
         } elseif (app()->isProduction()) {
             return response()->json(['message' => 'A valid document file is required.'], 422);
         }
 
-        $blur = ! app()->isProduction() && (bool) ($validated['simulate_blur'] ?? false);
-        $confidence = $blur ? 54 : random_int(91, 98);
-        $status = $blur ? 'Needs correction' : 'OCR extracted';
+        $doc = DB::transaction(function () use ($candidate, $validated, $safeFileName, $filePath, $fileHash, $mimeType, $fileSizeKb, $hasRealFile, $user) {
+            $previous = CandidateDocument::where('candidate_id', $candidate->id)
+                ->where('doc_type', $validated['doc_type'])
+                ->where('is_current', true)
+                ->latest('version')
+                ->first();
 
-        $doc = CandidateDocument::create([
-            'candidate_id' => $candidate->id,
-            'doc_type' => $validated['doc_type'],
-            'file_name' => $fileName,
-            'file_path' => $filePath,
-            'file_hash' => $fileHash,
-            'ocr_status' => $blur ? 'Low Confidence' : 'Extracted',
-            'ocr_confidence' => $confidence,
-            'extracted_fields' => [
-                'name' => $candidate->full_name,
-                'cnic_masked' => $candidate->cnic_masked,
-                'ocr_engine' => 'PaddleOCR-Local-v2',
-                'note' => $blur ? 'Image glare/blur detected; routed to manual review.' : 'Fields extracted; awaiting staff/official check.',
-            ],
-            'verification_status' => $status,
-            'expiry_date' => $validated['expiry_date'] ?? now()->addYears(3)->format('Y-m-d'),
-            'notes' => $blur ? 'Flagged by AT-02 quality gate (low confidence).' : null,
-        ]);
+            if ($previous) {
+                $previous->update(['is_current' => false]);
+            }
+
+            $parentId = $previous ? ($previous->parent_document_id ?? $previous->id) : null;
+            $version = $previous ? ($previous->version + 1) : 1;
+
+            $created = CandidateDocument::create([
+                'candidate_id' => $candidate->id,
+                'parent_document_id' => $parentId,
+                'version' => $version,
+                'is_current' => true,
+                'doc_type' => $validated['doc_type'],
+                'file_name' => $safeFileName,
+                'file_path' => $filePath,
+                'file_hash' => $fileHash,
+                'mime_type' => $mimeType,
+                'file_size_kb' => $fileSizeKb,
+                'ocr_status' => $hasRealFile ? 'Queued' : 'Unavailable',
+                'ocr_confidence' => 0,
+                'extracted_fields' => $hasRealFile
+                    ? ['status' => 'Queued for OCR processing']
+                    : ['ocr_available' => false, 'reason' => 'No binary file uploaded (metadata-only non-prod submission).'],
+                'metadata' => $validated['metadata'] ?? null,
+                'verification_status' => $hasRealFile ? 'OCR Processing' : 'Pending',
+                'issue_date' => $validated['issue_date'] ?? null,
+                'expiry_date' => $validated['expiry_date'] ?? null,
+            ]);
+
+            DocumentVerificationLog::create([
+                'candidate_document_id' => $created->id,
+                'actor_id' => $user->id,
+                'actor_role' => $user->primaryRoleName(),
+                'from_status' => null,
+                'to_status' => $created->verification_status,
+                'notes' => "Uploaded version v{$version} ({$safeFileName})",
+            ]);
+
+            return $created;
+        });
+
+        if ($hasRealFile) {
+            ProcessDocumentOcrJob::dispatch($doc->id);
+        }
 
         AuditLogger::log(
             $user->name,
             $user->primaryRoleName(),
-            'DOCUMENT_OCR',
+            'UPLOAD_DOCUMENT',
             'CandidateDocument',
             'DOC-'.$doc->id,
             null,
-            $status,
-            "Confidence {$confidence}%"
+            $doc->fresh()->verification_status,
+            "v{$doc->version} {$doc->doc_type}"
         );
 
-        return response()->json($doc, 201);
+        return response()->json($doc->fresh('verificationLogs'), 201);
     }
 
     public function downloadDocument(Request $request, CandidateDocument $document)
@@ -202,7 +331,7 @@ class CandidateController extends Controller
 
         if (! $document->file_path || ! Storage::disk('local')->exists($document->file_path)) {
             return response()->json([
-                'message' => 'No binary file stored for this simulated/seeded document.',
+                'message' => 'No binary file stored for this seeded document.',
                 'document_id' => $document->id,
                 'file_name' => $document->file_name,
             ], 404);
@@ -222,10 +351,48 @@ class CandidateController extends Controller
         return Storage::disk('local')->download($document->file_path, $document->file_name);
     }
 
-    public function reviewDocument(ReviewDocumentRequest $request, CandidateDocument $document)
+    public function assignVerifier(AssignVerifierRequest $request, CandidateDocument $document)
     {
+        $user = $request->user();
+        if (! $user->hasAnyRole(['Super Admin', 'Administrator', 'Recruiter'])) {
+            abort(403, 'Unauthorized to assign document verifiers.');
+        }
+
+        $verifierId = $request->validated()['assigned_verifier_id'];
+        $document->update(['assigned_verifier_id' => $verifierId]);
+
+        DocumentVerificationLog::create([
+            'candidate_document_id' => $document->id,
+            'actor_id' => $user->id,
+            'actor_role' => $user->primaryRoleName(),
+            'from_status' => $document->verification_status,
+            'to_status' => $document->verification_status,
+            'notes' => "Assigned to verifier ID {$verifierId}",
+        ]);
+
+        AuditLogger::log(
+            $user->name,
+            $user->primaryRoleName(),
+            'ASSIGN_DOCUMENT_VERIFIER',
+            'CandidateDocument',
+            'DOC-'.$document->id,
+            null,
+            "Verifier #{$verifierId}",
+            'Document assigned for verification'
+        );
+
+        return response()->json($document->fresh(['assignedVerifier:id,name,email', 'verificationLogs']));
+    }
+
+    public function reviewDocument(
+        ReviewDocumentRequest $request,
+        CandidateDocument $document,
+        NotificationDispatcher $dispatcher,
+    ) {
         $validated = $request->validated();
-        if ($validated['verification_status'] === 'Officially verified') {
+        $targetStatus = $validated['verification_status'];
+
+        if (in_array($targetStatus, ['Officially verified', 'Rejected'], true)) {
             $this->authorize('approve', $document);
         } else {
             $this->authorize('review', $document);
@@ -235,11 +402,31 @@ class CandidateController extends Controller
         $old = $document->verification_status;
 
         $document->update([
-            'verification_status' => $validated['verification_status'],
+            'verification_status' => $targetStatus,
             'notes' => $validated['notes'] ?? $document->notes,
+            'rejection_reason' => $targetStatus === 'Rejected' ? $validated['rejection_reason'] : $document->rejection_reason,
+            'correction_requested_at' => $targetStatus === 'Needs correction' ? now() : $document->correction_requested_at,
             'reviewer_name' => $user->name,
             'reviewed_at' => now(),
         ]);
+
+        DocumentVerificationLog::create([
+            'candidate_document_id' => $document->id,
+            'actor_id' => $user->id,
+            'actor_role' => $user->primaryRoleName(),
+            'from_status' => $old,
+            'to_status' => $targetStatus,
+            'notes' => $validated['rejection_reason'] ?? $validated['notes'] ?? 'Review status updated',
+        ]);
+
+        if ($document->candidate && in_array($targetStatus, ['Officially verified', 'Needs correction', 'Rejected'], true)) {
+            $msgText = match ($targetStatus) {
+                'Officially verified' => "Your {$document->doc_type} has been officially verified.",
+                'Needs correction' => "Correction requested for your {$document->doc_type}: ".($validated['notes'] ?? 'Please upload a clear copy.'),
+                'Rejected' => "Your {$document->doc_type} was rejected: ".($validated['rejection_reason'] ?? 'See portal for details.'),
+            };
+            $dispatcher->queueCandidateNotification($document->candidate, 'document_status_update', $msgText);
+        }
 
         AuditLogger::log(
             $user->name,
@@ -248,11 +435,11 @@ class CandidateController extends Controller
             'CandidateDocument',
             'DOC-'.$document->id,
             $old,
-            $document->verification_status,
-            $validated['notes'] ?? 'Staff review completed'
+            $targetStatus,
+            $validated['rejection_reason'] ?? $validated['notes'] ?? 'Staff review completed'
         );
 
-        return response()->json($document);
+        return response()->json($document->fresh('verificationLogs'));
     }
 
     public function nadraCheck(NadraCheckRequest $request, Candidate $candidate)
@@ -298,5 +485,10 @@ class CandidateController extends Controller
         );
 
         return response()->json($candidate->fresh('documents'));
+    }
+
+    private function isScopedVerifier($user): bool
+    {
+        return $user->hasRole('Document Verifier') && ! $user->hasAnyRole(['Super Admin', 'Administrator']);
     }
 }

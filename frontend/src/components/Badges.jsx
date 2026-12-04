@@ -2,6 +2,7 @@ import React from 'react';
 
 const TONE_MAP = {
   'Officially verified': 'bg-emerald-50 text-emerald-800 border-emerald-200',
+  'Officially Verified': 'bg-emerald-50 text-emerald-800 border-emerald-200',
   Active: 'bg-emerald-50 text-emerald-800 border-emerald-200',
   Approved: 'bg-emerald-50 text-emerald-800 border-emerald-200',
   Delivered: 'bg-emerald-50 text-emerald-800 border-emerald-200',
@@ -17,6 +18,9 @@ const TONE_MAP = {
 
   'Staff reviewed': 'bg-[#1B3054]/10 text-[#1B3054] border-[#1B3054]/20',
   'OCR extracted': 'bg-[#1B3054]/10 text-[#1B3054] border-[#1B3054]/20',
+  'OCR Extracted': 'bg-[#1B3054]/10 text-[#1B3054] border-[#1B3054]/20',
+  'OCR Processing': 'bg-[#E7BD5A]/20 text-[#1B3054] border-[#E7BD5A]/60',
+  Queued: 'bg-[#E7BD5A]/20 text-[#1B3054] border-[#E7BD5A]/60',
   'Submitted to Admin': 'bg-[#1B3054]/10 text-[#1B3054] border-[#1B3054]/20',
   'Under Review': 'bg-[#1B3054]/10 text-[#1B3054] border-[#1B3054]/20',
   Shortlisted: 'bg-[#1B3054]/10 text-[#1B3054] border-[#1B3054]/20',
@@ -39,6 +43,10 @@ const TONE_MAP = {
   Unavailable: 'bg-slate-100 text-[#4C5B77] border-slate-200',
   Reversed: 'bg-rose-50 text-rose-800 border-rose-200',
   Declined: 'bg-rose-50 text-rose-800 border-rose-200',
+  Rejected: 'bg-rose-50 text-rose-800 border-rose-200',
+  Failed: 'bg-rose-50 text-rose-800 border-rose-200',
+  'Pending Configuration': 'bg-amber-50 text-amber-800 border-amber-200',
+  'Skipped (Opt-out)': 'bg-slate-100 text-[#4C5B77] border-slate-200',
 };
 
 export function StatusBadge({ label }) {
